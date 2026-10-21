@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://cky4vyrkvvlwk"]
+
+[ext_resource type="Script" uid="uid://c6fwtscoun1cr" path="res://scenes/masters/game_master/gm.gd" id="1_dfx48"]
+
+[node name="GM" type="Node"]
+script = ExtResource("1_dfx48")

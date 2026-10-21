@@ -1,0 +1,52 @@
+[gd_scene load_steps=2 format=3 uid="uid://bv1ho1eweofo5"]
+
+[ext_resource type="Script" uid="uid://w56klrh0vqeh" path="res://scenes/menus/main_menu/main_menu.gd" id="1_7mewq"]
+
+[node name="MainMenu" type="MarginContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 5
+script = ExtResource("1_7mewq")
+
+[node name="MainVBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="RichTextLabel" parent="MainVBox"]
+layout_mode = 2
+theme_override_font_sizes/normal_font_size = 48
+text = "Czupakabra"
+fit_content = true
+autowrap_mode = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Szpejs" type="Control" parent="MainVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="MarginContainer" type="MarginContainer" parent="MainVBox"]
+layout_mode = 2
+theme_override_constants/margin_left = 25
+theme_override_constants/margin_right = 25
+
+[node name="ButtonVBox" type="VBoxContainer" parent="MainVBox/MarginContainer"]
+layout_mode = 2
+
+[node name="PlayButton" type="Button" parent="MainVBox/MarginContainer/ButtonVBox"]
+layout_mode = 2
+text = "Graj ziomo"
+
+[node name="Szpejs2" type="Control" parent="MainVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[connection signal="pressed" from="MainVBox/MarginContainer/ButtonVBox/PlayButton" to="." method="play_button_on_press"]
