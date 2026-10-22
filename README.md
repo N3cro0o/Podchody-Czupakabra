@@ -1,2 +1,18 @@
 # Podchody-Czupakabra
-Projekt gry AR
+Projekt gry AR. Coś tu więcej trzeba napisać lul.
+
+# Przygotowanie środowiska
+
+## Eksport do androida
+
+* źródło: https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html
+
+1. Pobrać JDK (wg. dokumentacji preferowalnie OpenJDK 17)
+2. [Pobrać Android SDK](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html#download-the-android-sdk)
+3. Przygotowanie Godota
+  1. Wejść do Editor Settings 
+  2. W menu Export -> Android...
+  3. Uzupełnić `Java SDK Path` i `Android SDK Path`
+4. (opcjonalnie) Wygenerować plik keystore. Potrzebne do zbudowania wersji releasae (do udostępnienia w Google Play, dosłownie jedyny wymóg)
+
+Innym rozwiązaniem jest przygotowanie [zmiennych środowiskowych](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html#environment-variables)
