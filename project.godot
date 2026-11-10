@@ -30,7 +30,12 @@ window/stretch/aspect="keep_height"
 
 project/assembly_name="Podchody"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/native-camera/addons/NativeCameraPlugin/plugin.cfg")
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
