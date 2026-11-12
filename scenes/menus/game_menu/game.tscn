@@ -1,0 +1,71 @@
+[gd_scene load_steps=4 format=3 uid="uid://cs8cunbmd7vuj"]
+
+[ext_resource type="Script" uid="uid://b8foyju1pl1f3" path="res://scenes/menus/game_menu/game.gd" id="1_urfim"]
+[ext_resource type="Texture2D" uid="uid://dur7vjqxwsjo8" path="res://icon.svg" id="1_wv32l"]
+[ext_resource type="Script" uid="uid://0wcgclh14tst" path="res://addons/NativeCameraPlugin/NativeCamera.gd" id="3_26oq6"]
+
+[node name="GameMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_urfim")
+
+[node name="MarginView" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 8.0
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+
+[node name="Outer" type="VBoxContainer" parent="MarginView"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="ButtonsBox" type="HBoxContainer" parent="MarginView/Outer"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Exit" type="Button" parent="MarginView/Outer/ButtonsBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Quit"
+
+[node name="Start camera" type="Button" parent="MarginView/Outer/ButtonsBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Start camera"
+
+[node name="Stop camera" type="Button" parent="MarginView/Outer/ButtonsBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Stop camera"
+
+[node name="View" type="TextureRect" parent="MarginView/Outer"]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 8.0
+texture = ExtResource("1_wv32l")
+expand_mode = 5
+
+[node name="NativeCamera" type="Node" parent="."]
+script = ExtResource("3_26oq6")
+frame_width = 640
+frame_height = 360
+frames_to_skip = 0
+
+[connection signal="pressed" from="MarginView/Outer/ButtonsBox/Exit" to="." method="_on_exit_pressed"]
+[connection signal="pressed" from="MarginView/Outer/ButtonsBox/Start camera" to="." method="_on_start_camera_pressed"]
+[connection signal="pressed" from="MarginView/Outer/ButtonsBox/Stop camera" to="." method="_on_stop_camera_pressed"]
+[connection signal="camera_permission_denied" from="NativeCamera" to="." method="_on_native_camera_camera_permission_denied"]
+[connection signal="camera_permission_granted" from="NativeCamera" to="." method="_on_native_camera_camera_permission_granted"]
+[connection signal="frame_available" from="NativeCamera" to="." method="_on_native_camera_frame_available"]

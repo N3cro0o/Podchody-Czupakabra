@@ -25,6 +25,7 @@ window/size/viewport_width=360
 window/size/viewport_height=800
 window/stretch/mode="viewport"
 window/stretch/aspect="keep_height"
+window/handheld/orientation=1
 
 [dotnet]
 
@@ -32,7 +33,7 @@ project/assembly_name="Podchody"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/native-camera/addons/NativeCameraPlugin/plugin.cfg")
+enabled=PackedStringArray("res://addons/NativeCameraPlugin/plugin.cfg")
 
 [rendering]
 

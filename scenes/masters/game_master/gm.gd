@@ -1,1 +1,12 @@
 class_name GameMaster extends Node
+
+var scenes_dir : Dictionary[String, PackedScene] = {}
+
+func _ready() -> void:
+	scenes_dir["menu"] = preload("uid://bv1ho1eweofo5")
+	scenes_dir["camera_game"] = preload("uid://cs8cunbmd7vuj")
+
+func change_scene(scene_name: String) -> void:
+	var item = scenes_dir[scene_name]
+	if item != null:
+		get_tree().call_deferred("change_scene_to_packed", item)
