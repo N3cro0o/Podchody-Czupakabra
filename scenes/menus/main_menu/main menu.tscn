@@ -11,7 +11,7 @@ grow_vertical = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 5
+theme_override_constants/margin_top = 50
 theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 5
 script = ExtResource("1_7mewq")
@@ -45,8 +45,13 @@ layout_mode = 2
 layout_mode = 2
 text = "Graj ziomo"
 
+[node name="QuitButton" type="Button" parent="MainVBox/MarginContainer/ButtonVBox"]
+layout_mode = 2
+text = "Koniec gierki"
+
 [node name="Szpejs2" type="Control" parent="MainVBox"]
 layout_mode = 2
 size_flags_vertical = 3
 
 [connection signal="pressed" from="MainVBox/MarginContainer/ButtonVBox/PlayButton" to="." method="play_button_on_press"]
+[connection signal="pressed" from="MainVBox/MarginContainer/ButtonVBox/QuitButton" to="." method="_on_quit_button_pressed"]

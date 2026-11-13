@@ -10,3 +10,6 @@ func change_scene(scene_name: String) -> void:
 	var item = scenes_dir[scene_name]
 	if item != null:
 		get_tree().call_deferred("change_scene_to_packed", item)
+
+func quit_game() -> void:
+	get_tree().quit(0)

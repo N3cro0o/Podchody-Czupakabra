@@ -23,7 +23,7 @@ Gm="*res://scenes/masters/game_master/gm.tscn"
 
 window/size/viewport_width=360
 window/size/viewport_height=800
-window/stretch/mode="viewport"
+window/stretch/mode="canvas_items"
 window/stretch/aspect="keep_height"
 window/handheld/orientation=1
 
@@ -33,7 +33,11 @@ project/assembly_name="Podchody"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/NativeCameraPlugin/plugin.cfg")
+enabled=PackedStringArray("res://addons/NativeCameraPlugin/plugin.cfg", "res://addons/PraxisMapperGPSPlugin/plugin.cfg")
+
+[input_devices]
+
+sensors/enable_gyroscope=true
 
 [rendering]
 

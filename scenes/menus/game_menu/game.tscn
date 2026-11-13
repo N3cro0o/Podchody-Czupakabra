@@ -57,6 +57,20 @@ size_flags_stretch_ratio = 8.0
 texture = ExtResource("1_wv32l")
 expand_mode = 5
 
+[node name="GPSLabel" type="Label" parent="MarginView/Outer"]
+custom_minimum_size = Vector2(5, 5)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+horizontal_alignment = 1
+autowrap_mode = 1
+
+[node name="GyroLabel" type="Label" parent="MarginView/Outer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "Gyro Zeppeli <3<3<3"
+horizontal_alignment = 1
+
 [node name="NativeCamera" type="Node" parent="."]
 script = ExtResource("3_26oq6")
 frame_width = 640

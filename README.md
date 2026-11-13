@@ -16,3 +16,9 @@ Projekt gry AR. Coś tu więcej trzeba napisać lul.
 4. (opcjonalnie) Wygenerować plik keystore. Potrzebne do zbudowania wersji releasae (do udostępnienia w Google Play, dosłownie jedyny wymóg)
 
 Innym rozwiązaniem jest przygotowanie [zmiennych środowiskowych](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html#environment-variables)
+
+## Pluginy 
+
+* [Godot Native Camera](https://github.com/godot-mobile-plugins/godot-native-camera) - Ważne info. Z wersją 4.5 silnika należy pobrać wersję 1.0.
+Godot 4.6 pozmieniał api androida i biblioteka nie działa kekw
+* [Godot GPS Plugin](https://github.com/PraxisMapper/GodotGPSPlugin)
