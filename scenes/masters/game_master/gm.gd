@@ -5,6 +5,7 @@ var scenes_dir : Dictionary[String, PackedScene] = {}
 func _ready() -> void:
 	scenes_dir["menu"] = preload("uid://bv1ho1eweofo5")
 	scenes_dir["camera_game"] = preload("uid://cs8cunbmd7vuj")
+	scenes_dir["lobby"] = preload("uid://ka5duy0afky6")
 
 func change_scene(scene_name: String) -> void:
 	var item = scenes_dir[scene_name]

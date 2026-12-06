@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://gpanuyfouso8"]
+
+[ext_resource type="Script" uid="uid://dvcg7uhy5xes3" path="res://scenes/masters/networking_master/networking_master.gd" id="1_3o3jh"]
+
+[node name="NM" type="Node"]
+script = ExtResource("1_3o3jh")

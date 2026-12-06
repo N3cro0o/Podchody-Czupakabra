@@ -22,3 +22,4 @@ Innym rozwiązaniem jest przygotowanie [zmiennych środowiskowych](https://docs.
 * [Godot Native Camera](https://github.com/godot-mobile-plugins/godot-native-camera) - Ważne info. Z wersją 4.5 silnika należy pobrać wersję 1.0.
 Godot 4.6 pozmieniał api androida i biblioteka nie działa kekw
 * [Godot GPS Plugin](https://github.com/PraxisMapper/GodotGPSPlugin)
+* [Netfox.Noray](https://godotengine.org/asset-library/asset/2376)
