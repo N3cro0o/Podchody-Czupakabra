@@ -53,6 +53,7 @@ text = "Connect
 "
 
 [node name="Lobby" type="Label" parent="Margin/VOuter"]
+custom_minimum_size = Vector2(330, 100)
 layout_mode = 2
 
 [node name="SendHelloWorld" type="Button" parent="Margin/VOuter"]

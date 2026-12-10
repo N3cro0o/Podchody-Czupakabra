@@ -12,17 +12,24 @@ enum NETWORKING_MODE {
 @export var noray_connection_port := 8890
 
 var lobby_oid: String
+var peers_connected: Dictionary[int, Gm.PLAYER_TYPE] = {1: Gm.PLAYER_TYPE.HUNTER_LEADER}
+var peers_connected_types: Array[int] = []
 var curr_status := NETWORKING_MODE.NOT_CONNECTED
 
 signal server_started(String)
 signal client_connected(String, int)
 
 signal debug_print_text(String)
+signal player_lobby_information_recieved(Dictionary)
 
 func _ready() -> void:
 	Noray.on_connect_nat.connect(handle_connect)
 	Noray.on_connect_relay.connect(handle_connect)
 	server_started.connect(server_init_extra)
+
+func _exit_tree() -> void:
+	if multiplayer.multiplayer_peer != null:
+		multiplayer.multiplayer_peer.close()
 
 func noray_register_connection() -> Error:
 	var err := OK
@@ -56,6 +63,9 @@ func noray_server_init() -> Error:
 
 func server_init_extra(_oid: String) -> void:
 	multiplayer.peer_connected.connect(peer_connected)
+	multiplayer.peer_disconnected.connect(peer_disconnected)
+	Gm.player_type = Gm.PLAYER_TYPE.HUNTER_LEADER
+	peers_connected_types = [0, 0, 0, 1, 0]
 
 func noray_connect_to_host(oid: String) -> Error:
 	var err := await noray_register_connection()
@@ -80,7 +90,6 @@ func handle_host_connect(address: String, port: int) -> Error:
 		push_error("Handshale failed: %s" % err)
 		return err
 	print("Handshake ok")
-	print(multiplayer.get_peers())
 	return OK
 	
 func handle_client_connect(address: String, port: int) -> Error:
@@ -105,10 +114,34 @@ func handle_client_connect(address: String, port: int) -> Error:
 	return OK
 
 func peer_connected(net_id: int) -> void:
-	print("Peer ID: %d" % net_id)
+	print("Peer ID connected: %d" % net_id)
+	var new_role = get_rarest_role()
+	peers_connected[net_id] = new_role
+	peers_connected_types[new_role] += 1
+	rpc("get_player_lobby_ids", peers_connected)
+
+func peer_disconnected(net_id: int) -> void:
+	print("Peer ID disconnected: %d" % net_id)
+	peers_connected_types[peers_connected[net_id]] -= 1
+	peers_connected.erase(net_id)
+	rpc("get_player_lobby_ids", peers_connected)
 
 func send_debug_text_rpc(text: String) -> void:
 	rpc("rpc_print_debug_text", text)
+
+func get_rarest_role() -> Gm.PLAYER_TYPE:
+	# Check leaders
+	if peers_connected_types[Gm.PLAYER_TYPE.RUNAWAY_LEADER] == 0:
+		return Gm.PLAYER_TYPE.RUNAWAY_LEADER
+	elif peers_connected_types[Gm.PLAYER_TYPE.HUNTER_LEADER] == 0:
+		return Gm.PLAYER_TYPE.HUNTER_LEADER
+	# Check plebs
+	var runaway = peers_connected_types[Gm.PLAYER_TYPE.RUNAWAY]
+	var huntr = peers_connected_types[Gm.PLAYER_TYPE.HUNTER]
+	if runaway <= huntr:
+		return Gm.PLAYER_TYPE.RUNAWAY
+	else:
+		return Gm.PLAYER_TYPE.HUNTER
 
 #region RPC
 
@@ -116,5 +149,9 @@ func send_debug_text_rpc(text: String) -> void:
 func rpc_print_debug_text(text: String) -> void:
 	print(text)
 	debug_print_text.emit(text)
+
+@rpc("call_local")
+func get_player_lobby_ids(ids: Dictionary) -> void:
+	player_lobby_information_recieved.emit(ids)
 
 #endregion

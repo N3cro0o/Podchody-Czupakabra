@@ -1,6 +1,18 @@
 # Podchody-Czupakabra
 Projekt gry AR. Coś tu więcej trzeba napisać lul.
 
+## Planowne minigry
+
+* Zbieranie / szukanie kartki (Slenderman style XD)
+
+* Znalezienie danego koloru w poblizu z rosnącym progiem błędu
+
+* Rozproszenie się i znalezienie miejsca (Tutaj wymagany limit graczy w drużynie przeciwniej)
+
+## Losowy event
+
+* Atak *potwora*
+
 # Przygotowanie środowiska
 
 ## Eksport do androida
