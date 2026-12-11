@@ -18,6 +18,7 @@ var curr_status := NETWORKING_MODE.NOT_CONNECTED
 
 signal server_started(String)
 signal client_connected(String, int)
+signal disconnected
 
 signal debug_print_text(String)
 signal player_lobby_information_recieved(Dictionary)
@@ -28,8 +29,22 @@ func _ready() -> void:
 	server_started.connect(server_init_extra)
 
 func _exit_tree() -> void:
+	disconnect_from_host()
+
+func disconnect_from_host(force := true):
 	if multiplayer.multiplayer_peer != null:
+		if !multiplayer.is_server() && force:
+			rpc_id(1, "disconnect_peer", multiplayer.get_unique_id())
+		elif force:
+			rpc("disconnect_remote")
+			multiplayer.multiplayer_peer.refuse_new_connections = true
+			await get_tree().create_timer(1).timeout
+			multiplayer.multiplayer_peer.refuse_new_connections = false
+		multiplayer.peer_connected.disconnect(peer_connected)
+		multiplayer.peer_disconnected.disconnect(peer_disconnected)
 		multiplayer.multiplayer_peer.close()
+		multiplayer.multiplayer_peer = null
+		disconnected.emit()
 
 func noray_register_connection() -> Error:
 	var err := OK
@@ -50,7 +65,8 @@ func noray_register_connection() -> Error:
 
 func noray_server_init() -> Error:
 	print("Start server")
-	await noray_register_connection()
+	if curr_status == NETWORKING_MODE.NOT_CONNECTED:
+		await noray_register_connection()
 	var peer := ENetMultiplayerPeer.new()
 	var err = peer.create_server(Noray.local_port)
 	multiplayer.multiplayer_peer = peer
@@ -68,9 +84,12 @@ func server_init_extra(_oid: String) -> void:
 	peers_connected_types = [0, 0, 0, 1, 0]
 
 func noray_connect_to_host(oid: String) -> Error:
-	var err := await noray_register_connection()
+	var err := OK
+	if curr_status == NETWORKING_MODE.NOT_CONNECTED:
+		err = await noray_register_connection()
 	if err != OK:
 		return err
+	curr_status = NETWORKING_MODE.JOINING
 	err = Noray.connect_nat(oid)
 	if err != OK:
 		return err
@@ -110,6 +129,7 @@ func handle_client_connect(address: String, port: int) -> Error:
 		push_error("Cannot connect to server: %s" % err)
 		return err
 	print("Client connected")
+	curr_status = NETWORKING_MODE.JOINED
 	client_connected.emit(address, port)
 	return OK
 
@@ -153,5 +173,14 @@ func rpc_print_debug_text(text: String) -> void:
 @rpc("call_local")
 func get_player_lobby_ids(ids: Dictionary) -> void:
 	player_lobby_information_recieved.emit(ids)
+
+@rpc
+func disconnect_remote() -> void:
+	curr_status = NETWORKING_MODE.CONNECTED
+	disconnect_from_host(false)
+
+@rpc("authority")
+func disconnect_peer(peer_id: int) -> void:
+	multiplayer.multiplayer_peer.disconnect_peer(peer_id)
 
 #endregion

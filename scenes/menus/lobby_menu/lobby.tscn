@@ -45,6 +45,13 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Host"
 
+[node name="Disconnect" type="Button" parent="Margin/VOuter/LobbyButtons"]
+visible = false
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Disconnect"
+
 [node name="Connect" type="Button" parent="Margin/VOuter/LobbyButtons"]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
@@ -62,5 +69,6 @@ layout_mode = 2
 text = "Send debug text"
 
 [connection signal="pressed" from="Margin/VOuter/LobbyButtons/Host" to="." method="_on_host_pressed"]
+[connection signal="pressed" from="Margin/VOuter/LobbyButtons/Disconnect" to="." method="_on_disconnect_pressed"]
 [connection signal="pressed" from="Margin/VOuter/LobbyButtons/Connect" to="." method="_on_connect_pressed"]
 [connection signal="pressed" from="Margin/VOuter/SendHelloWorld" to="." method="_on_send_hello_world_pressed"]
