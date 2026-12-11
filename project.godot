@@ -18,6 +18,9 @@ config/icon="res://icon.svg"
 [autoload]
 
 Gm="*res://scenes/masters/game_master/gm.tscn"
+Nm="*res://scenes/masters/networking_master/nm.tscn"
+Noray="*res://addons/netfox.noray/noray.gd"
+PacketHandshake="*res://addons/netfox.noray/packet-handshake.gd"
 
 [display]
 
@@ -33,7 +36,7 @@ project/assembly_name="Podchody"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/NativeCameraPlugin/plugin.cfg", "res://addons/PraxisMapperGPSPlugin/plugin.cfg")
+enabled=PackedStringArray("res://addons/NativeCameraPlugin/plugin.cfg", "res://addons/PraxisMapperGPSPlugin/plugin.cfg", "res://addons/netfox.internals/plugin.cfg", "res://addons/netfox.noray/plugin.cfg")
 
 [input_devices]
 

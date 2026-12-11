@@ -1,6 +1,18 @@
 # Podchody-Czupakabra
 Projekt gry AR. Coś tu więcej trzeba napisać lul.
 
+## Planowne minigry
+
+* Zbieranie / szukanie kartki (Slenderman style XD)
+
+* Znalezienie danego koloru w poblizu z rosnącym progiem błędu
+
+* Rozproszenie się i znalezienie miejsca (Tutaj wymagany limit graczy w drużynie przeciwniej)
+
+## Losowy event
+
+* Atak *potwora*
+
 # Przygotowanie środowiska
 
 ## Eksport do androida
@@ -22,3 +34,4 @@ Innym rozwiązaniem jest przygotowanie [zmiennych środowiskowych](https://docs.
 * [Godot Native Camera](https://github.com/godot-mobile-plugins/godot-native-camera) - Ważne info. Z wersją 4.5 silnika należy pobrać wersję 1.0.
 Godot 4.6 pozmieniał api androida i biblioteka nie działa kekw
 * [Godot GPS Plugin](https://github.com/PraxisMapper/GodotGPSPlugin)
+* [Netfox.Noray](https://godotengine.org/asset-library/asset/2376)
