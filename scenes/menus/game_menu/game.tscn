@@ -77,9 +77,14 @@ frame_width = 640
 frame_height = 360
 frames_to_skip = 0
 
+[node name="GPSTimer" type="Timer" parent="."]
+wait_time = 0.2
+autostart = true
+
 [connection signal="pressed" from="MarginView/Outer/ButtonsBox/Exit" to="." method="_on_exit_pressed"]
 [connection signal="pressed" from="MarginView/Outer/ButtonsBox/Start camera" to="." method="_on_start_camera_pressed"]
 [connection signal="pressed" from="MarginView/Outer/ButtonsBox/Stop camera" to="." method="_on_stop_camera_pressed"]
 [connection signal="camera_permission_denied" from="NativeCamera" to="." method="_on_native_camera_camera_permission_denied"]
 [connection signal="camera_permission_granted" from="NativeCamera" to="." method="_on_native_camera_camera_permission_granted"]
 [connection signal="frame_available" from="NativeCamera" to="." method="_on_native_camera_frame_available"]
+[connection signal="timeout" from="GPSTimer" to="." method="_on_gps_timer_timeout"]

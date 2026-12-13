@@ -8,36 +8,63 @@ const CAMERA_ROT := 90
 @onready var native_camera: NativeCamera = $NativeCamera
 @onready var gps_label: Label = $MarginView/Outer/GPSLabel
 @onready var gyro_label: Label = $MarginView/Outer/GyroLabel
+@onready var gps_timer: Timer = $GPSTimer
 
 var cameras: Array[CameraInfo]
 var camera_texture: ImageTexture = null
 var gps_provider
-var gyro_counter := 0
+
+var debug_timer := 0
+
+var rotation_vec := Vector3.ZERO
+var pitch: float = 0.0
+var roll: float = 0.0
+var yaw: float = 0.0
+var initial_yaw : float = 0.0
+var k : float = 0.98
 
 func _ready() -> void:
+	get_tree().on_request_permissions_result.connect(perm_check)
 	await get_tree().process_frame
 	# Camera shit
 	if native_camera.has_camera_permission():
 		get_cameras()
 	else:
 		native_camera.request_camera_permission()
-	await get_tree().process_frame
-	# GPS shit
-	get_tree().on_request_permissions_result.connect(perm_check)
-	if OS.request_permissions() :
+	# Magneto guano
+	var magnet: Vector3 = Input.get_magnetometer()
+	initial_yaw = atan2(-magnet.x, magnet.z) 
+	# GPS shit check
+	var array := OS.get_granted_permissions()
+	if array.has("android.permission.ACCESS_FINE_LOCATION"):
 		enable_gps()
+		gps_timer.call_deferred("stop")
 
 func _exit_tree() -> void:
 	stop_camera()
 
-func _physics_process(_delta: float) -> void:
-	var gyro: Vector3 = Input.get_gyroscope()
-	if gyro_counter > 60:
-		gyro_label.text = str(gyro)
-		print(gyro)
-		gyro_counter = 0
+func _physics_process(delta: float) -> void:
+	rotation_vec = get_rotation_vec(delta)
+	if debug_timer > 30:
+		var str_vec = "Rotation vec: %s" % rotation_vec
+		print(str_vec)
+		gyro_label.text = str_vec
+		debug_timer = 0
 	else:
-		gyro_counter += 1
+		debug_timer += 1
+
+func get_rotation_vec(delta: float) -> Vector3:
+	var magneto := Input.get_magnetometer().rotated(-Vector3.FORWARD, rotation_vec.z).rotated(Vector3.RIGHT, rotation_vec.x)
+	var grav: Vector3 = Input.get_gravity()
+	var roll_acc = atan2(-grav.x, -grav.y) 
+	grav = grav.rotated(-Vector3.FORWARD, rotation_vec.z)
+	var pitch_acc = atan2(grav.z, -grav.y)
+	var yaw_magnet = atan2(-magneto.x, magneto.z)
+	var gyro: Vector3 = Input.get_gyroscope().rotated(-Vector3.FORWARD, roll)
+	pitch = lerp_angle(pitch_acc, pitch + gyro.x * delta, k)
+	yaw = lerp_angle(yaw_magnet, yaw + gyro.y * delta, k)
+	roll = lerp_angle(roll_acc, roll + gyro.z * delta, k)
+	return Vector3(pitch, yaw - initial_yaw, roll)
 
 #region Camera
 
@@ -46,7 +73,6 @@ func get_cameras() -> void:
 	print(cameras)
 
 func update_texture(image: Image) -> void:
-	print("Update texture")
 	if camera_texture == null:
 		camera_texture = ImageTexture.create_from_image(image)
 		camera_view.texture = camera_texture
@@ -84,12 +110,17 @@ func _on_start_camera_pressed() -> void:
 func _on_stop_camera_pressed() -> void:
 	stop_camera()
 
+func _on_gps_timer_timeout() -> void:
+	if OS.request_permissions() :
+		enable_gps()
+
 #endregion
 #region Gps
 
 func perm_check(permName, wasGranted):
 	if permName == "android.permission.ACCESS_FINE_LOCATION" and wasGranted == true:
 		enable_gps()
+		gps_timer.call_deferred("stop")
 
 func enable_gps():
 	gps_provider = Engine.get_singleton("PraxisMapperGPSPlugin")
@@ -99,10 +130,9 @@ func enable_gps():
 		gps_provider.StartListening()
 
 func gps_listener(dict: Dictionary) -> void:
-	print("GPS location:", dict)
 	gps_label.text = str(dict)
 
 #endregion
 
 func _on_exit_pressed() -> void:
-	Gm.change_scene("menu")
+	Gm.change_scene("lobby")

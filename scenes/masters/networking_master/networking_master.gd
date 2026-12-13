@@ -163,6 +163,14 @@ func get_rarest_role() -> Gm.PLAYER_TYPE:
 	else:
 		return Gm.PLAYER_TYPE.HUNTER
 
+func check_players_for_lobby() -> bool:
+	var runaway = peers_connected_types[Gm.PLAYER_TYPE.RUNAWAY] + peers_connected_types[Gm.PLAYER_TYPE.RUNAWAY_LEADER]
+	var huntr = peers_connected_types[Gm.PLAYER_TYPE.HUNTER] + peers_connected_types[Gm.PLAYER_TYPE.HUNTER_LEADER]
+	return (huntr > 0) && (runaway > 0)
+
+func start_game():
+	rpc("started_game")
+
 #region RPC
 
 @rpc("call_local")
@@ -182,5 +190,9 @@ func disconnect_remote() -> void:
 @rpc("authority")
 func disconnect_peer(peer_id: int) -> void:
 	multiplayer.multiplayer_peer.disconnect_peer(peer_id)
+
+@rpc("authority", "call_local")
+func started_game():
+	Gm.change_scene("camera_game")
 
 #endregion
