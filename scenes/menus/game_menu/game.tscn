@@ -106,6 +106,17 @@ size_flags_vertical = 4
 [node name="PrecisionColourLabel" type="Label" parent="MarginView/Outer/Hint/Invisimals"]
 layout_mode = 2
 
+[node name="HunterDistanceBox" type="CenterContainer" parent="MarginView/Outer/Hint"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Distance" type="Label" parent="MarginView/Outer/Hint/HunterDistanceBox"]
+layout_mode = 2
+
 [node name="NativeCamera" type="Node" parent="."]
 script = ExtResource("3_26oq6")
 frame_width = 640
@@ -119,6 +130,9 @@ autostart = true
 [node name="HintTimer" type="Timer" parent="."]
 wait_time = 300.0
 
+[node name="DistanceTimer" type="Timer" parent="."]
+wait_time = 30.0
+
 [connection signal="pressed" from="MarginView/Outer/ButtonsBox/Exit" to="." method="_on_exit_pressed"]
 [connection signal="pressed" from="MarginView/Outer/ButtonsBox/Start camera" to="." method="_on_start_camera_pressed"]
 [connection signal="pressed" from="MarginView/Outer/ButtonsBox/Stop camera" to="." method="_on_stop_camera_pressed"]
@@ -128,3 +142,4 @@ wait_time = 300.0
 [connection signal="frame_available" from="NativeCamera" to="." method="_on_native_camera_frame_available"]
 [connection signal="timeout" from="GPSTimer" to="." method="_on_gps_timer_timeout"]
 [connection signal="timeout" from="HintTimer" to="." method="_on_hint_timer_timeout"]
+[connection signal="timeout" from="DistanceTimer" to="." method="_on_distance_timer_timeout"]

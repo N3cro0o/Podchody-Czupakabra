@@ -2,6 +2,7 @@ class_name MainGame extends Control
 
 const CAMERA_ID := "0"
 const CAMERA_ROT := 90
+const EARTH_R := 6_371_000.0
 
 @onready var exit_button: Button = $MarginView/Outer/ButtonsBox/Exit
 @onready var hint_button: Button = $MarginView/Outer/ButtonsBox/Hint
@@ -11,10 +12,14 @@ const CAMERA_ROT := 90
 @onready var gyro_label: Label = $MarginView/Outer/GyroLabel
 @onready var gps_timer: Timer = $GPSTimer
 @onready var hint_timer: Timer = $HintTimer
+@onready var distance_timer: Timer = $DistanceTimer
 
 @onready var invisimals: HBoxContainer = $MarginView/Outer/Hint/Invisimals
 @onready var invisimals_colour: ColorRect = $MarginView/Outer/Hint/Invisimals/ColorRect
 @onready var invisimals_precision_label: Label = $MarginView/Outer/Hint/Invisimals/PrecisionColourLabel
+
+@onready var hunter_distance_box: CenterContainer = $MarginView/Outer/Hint/HunterDistanceBox
+@onready var distance_label: Label = $MarginView/Outer/Hint/HunterDistanceBox/Distance
 
 var cameras: Array[CameraInfo]
 var camera_texture: ImageTexture = null
@@ -34,10 +39,18 @@ var k : float = 0.98
 func _ready() -> void:
 	get_tree().on_request_permissions_result.connect(perm_check)
 	Gm.recieved_hint.connect(_on_gm_recieved_hint)
+	
 	hint_button.visible = !Gm.is_hunter()
+	hunter_distance_box.visible = !Gm.is_hunter()
+	if Gm.is_hunter():
+		distance_timer.start()
+	else:
+		Nm.network_hunter_location_recieved.connect(_on_hunter_location_recieved)
 	if !OS.has_feature("android"):
 		return
+		
 	await get_tree().process_frame
+	
 	# Camera shit
 	if native_camera.has_camera_permission():
 		get_cameras()
@@ -55,6 +68,9 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	stop_camera()
+	Gm.recieved_hint.disconnect(_on_gm_recieved_hint)
+	if !Gm.is_hunter():
+		Nm.network_hunter_location_recieved.disconnect(_on_hunter_location_recieved)
 
 func _physics_process(delta: float) -> void:
 	rotation_vec = get_rotation_vec(delta)
@@ -173,3 +189,11 @@ func _on_gm_recieved_hint(hint: Gm.HintProperties) -> void:
 			invisimals_colour.color = hint.invisimals_colour
 		_:
 			print("Not implemented")
+
+func _on_distance_timer_timeout() -> void:
+	Nm.send_hunter_location(Vector2(gps_location_dict["longitude"], gps_location_dict["latitude"]))
+
+func _on_hunter_location_recieved(vec: Vector2) -> void:
+	var our_vec = Vector2(gps_location_dict["longitude"], gps_location_dict["latitude"])
+	var distance = Gm.haversine_formula(vec, our_vec) * EARTH_R
+	distance_label.text = "Distance from hunters: %0.2f m!" & distance

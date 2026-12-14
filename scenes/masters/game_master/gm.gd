@@ -98,3 +98,14 @@ func on_network_hint_recieved(hint) -> void:
 	if player_type != PLAYER_TYPE.HUNTER && player_type != PLAYER_TYPE.HUNTER_LEADER:
 		return
 	recieved_hint.emit(hint)
+
+func _hav(phi_rad: float) -> float:
+	return (1 - cos(phi_rad)) / 2.0
+
+func haversine_formula(start: Vector2, end: Vector2) -> float:
+	var start_rad = Vector2(deg_to_rad(start.x), deg_to_rad(start.y))
+	var end_rad = Vector2(deg_to_rad(end.x), deg_to_rad(end.y))
+	var delta_rad = end_rad - start_rad
+	var hav_phi = _hav(delta_rad.x) + cos(start_rad.x) * cos(end_rad.x) * _hav(delta_rad.y)
+	var cos_phi = 1.0 - 2.0 * hav_phi
+	return acos(cos_phi)

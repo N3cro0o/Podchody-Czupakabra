@@ -16,13 +16,17 @@ var peers_connected: Dictionary[int, Gm.PLAYER_TYPE] = {1: Gm.PLAYER_TYPE.RUNAWA
 var peers_connected_types: Array[int] = []
 var curr_status := NETWORKING_MODE.NOT_CONNECTED
 
+var hunter_leader_id
+var runaway_leader_id
+
 signal server_started(String)
 signal client_connected(String, int)
 signal disconnected
 
-signal debug_print_text(String)
-signal player_lobby_information_recieved(Dictionary)
+signal debug_print_text(text: String)
+signal player_lobby_information_recieved(dict: Dictionary)
 signal network_hint_recieved(hint)
+signal network_hunter_location_recieved(vec: Vector2)
 
 func _ready() -> void:
 	Noray.on_connect_nat.connect(handle_connect)
@@ -180,6 +184,9 @@ func send_hint(hint: Gm.HintProperties):
 	var hint_json = JSON.stringify(hint.to_dictionary())
 	rpc("recieve_hint", hint_json)
 
+func send_hunter_location(vec: Vector2) -> void:
+	rpc("recieve_hunter_location", vec)
+
 #region RPC
 
 @rpc("call_local")
@@ -217,5 +224,9 @@ func recieve_hint(hint_json):
 		return
 	var hint = json.data
 	network_hint_recieved.emit(Gm.HintProperties.from_dictionary(hint))
+
+@rpc("any_peer", "call_local")
+func recieve_hunter_location(vec: Vector2):
+	network_hunter_location_recieved.emit(vec)
 
 #endregion
