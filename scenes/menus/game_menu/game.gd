@@ -3,6 +3,7 @@ class_name MainGame extends Control
 const CAMERA_ID := "0"
 const CAMERA_ROT := 90
 const EARTH_R := 6_371_000.0
+const CIELAB_JND = 2.3
 
 @onready var exit_button: Button = $MarginView/Outer/ButtonsBox/Exit
 @onready var hint_button: Button = $MarginView/Outer/ButtonsBox/Hint
@@ -28,6 +29,10 @@ var gps_provider
 var gps_location_dict
 
 var debug_timer := 0
+var current_hint: Gm.HintProperties
+var hint_ticks := 0
+var cielab_invisimals_colour: Vector3
+var invisimals_precision = 1.0
 
 var rotation_vec := Vector3.ZERO
 var pitch: float = 0.0
@@ -38,7 +43,7 @@ var k : float = 0.98
 
 func _ready() -> void:
 	get_tree().on_request_permissions_result.connect(perm_check)
-	Gm.recieved_hint.connect(_on_gm_recieved_hint)
+	Gm.started_hint.connect(_on_gm_recieved_hint)
 	
 	hint_button.visible = !Gm.is_hunter()
 	hunter_distance_box.visible = !Gm.is_hunter()
@@ -76,11 +81,18 @@ func _physics_process(delta: float) -> void:
 	rotation_vec = get_rotation_vec(delta)
 	if debug_timer > 30:
 		var str_vec = "Rotation vec: %s" % rotation_vec
-		print(str_vec)
+		var prec_str = "%0.3f" % invisimals_precision
 		gyro_label.text = str_vec
+		invisimals_precision_label.text = prec_str
 		debug_timer = 0
 	else:
 		debug_timer += 1
+	if current_hint != null && current_hint.hint_type != Gm.HINT_TYPES.NOTHING:
+		const MIN := 1.0
+		const MAX := 10.0
+		hint_ticks += 1
+		# 60 ticks = 1 sec. Divide by 120 secs to get 2 mins. Sub 60 secs to wait 1 minute. And clamp
+		invisimals_precision = clampf(lerpf(MIN, MAX, (hint_ticks / 60.0) / 120.0 - 60.0), MIN, MAX)
 
 func get_rotation_vec(delta: float) -> Vector3:
 	var magneto := Input.get_magnetometer().rotated(-Vector3.FORWARD, rotation_vec.z).rotated(Vector3.RIGHT, rotation_vec.x)
@@ -105,9 +117,11 @@ func update_texture(image: Image) -> void:
 	if camera_texture == null:
 		camera_texture = ImageTexture.create_from_image(image)
 		camera_view.texture = camera_texture
+		get_middle_colour(image)
 	else:
 		camera_texture.update(image)
-		
+		get_middle_colour(image)
+
 func start_camera() -> void:
 	if camera_started:
 		return
@@ -122,6 +136,19 @@ func stop_camera() -> void:
 	native_camera.stop()
 	camera_view.texture = load("uid://dur7vjqxwsjo8")
 	camera_texture = null
+
+func get_middle_colour(image: Image) -> void:
+	var middle_point = image.get_size() / 2
+	var colour = image.get_pixelv(middle_point)
+	if current_hint != null && current_hint.hint_type == Gm.HINT_TYPES.INVISIMALS:
+		# We are gonna use here CIE76 to determine colour diffrence. It's the most basic
+		# and the faster algo from CIE family. CIEDE2000 is overkill
+		var xyz_colour = Gm.rgb_to_xyz(colour)
+		var lab_colour = Gm.xyz_to_lab(xyz_colour)
+		var distance = cielab_invisimals_colour.distance_to(lab_colour)
+		if distance <= 2 * CIELAB_JND * invisimals_precision:
+			pass
+		pass
 
 func _on_native_camera_frame_available(a_info: FrameInfo) -> void:
 	var i = a_info.get_image()
@@ -183,10 +210,13 @@ func _on_hint_timer_timeout() -> void:
 	pass # Replace with function body.
 
 func _on_gm_recieved_hint(hint: Gm.HintProperties) -> void:
+	current_hint = hint
 	match hint.hint_type:
 		Gm.HINT_TYPES.INVISIMALS:
 			invisimals.visible = true
 			invisimals_colour.color = hint.invisimals_colour
+			var xyz = Gm.rgb_to_xyz(hint.invisimals_colour)
+			cielab_invisimals_colour = Gm.xyz_to_lab(xyz)
 		_:
 			print("Not implemented")
 

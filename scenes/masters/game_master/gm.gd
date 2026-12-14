@@ -11,14 +11,21 @@ enum PLAYER_TYPE {
 }
 
 enum HINT_TYPES {
+	NOTHING,
 	SLENDERMAN,
 	INVISIMALS,
 	TIC_TAC_TOE,
 	PUZZLE
 }
 
+enum HINT_STAGES {
+	NONE,
+	WALK,
+	SOLVE
+}
+
 class HintProperties:
-	var hint_type := HINT_TYPES.INVISIMALS
+	var hint_type := HINT_TYPES.NOTHING
 	var invisimals_colour := Color.WHITE
 	var location := Vector2.ZERO
 	
@@ -45,13 +52,15 @@ class HintProperties:
 		dict["location_x"] = location.x
 		dict["location_y"] = location.y
 		return dict
-	
 
 var player_type := PLAYER_TYPE.SPECTATOR
+var hint_status := HINT_STAGES.NONE
 var debug_mode := false
 var hint_array: Array[HintProperties] = []
 
-signal recieved_hint(hint)
+signal recieved_hint(hint: HintProperties)
+signal started_hint(hint: HintProperties)
+signal ended_hint
 
 func _ready() -> void:
 	scenes_dir["menu"] = preload("uid://bv1ho1eweofo5")
@@ -98,6 +107,25 @@ func on_network_hint_recieved(hint) -> void:
 	if player_type != PLAYER_TYPE.HUNTER && player_type != PLAYER_TYPE.HUNTER_LEADER:
 		return
 	recieved_hint.emit(hint)
+	if hint_status == HINT_STAGES.NONE:
+		start_hint()
+
+#region Hinty
+
+func start_hint():
+	hint_status = HINT_STAGES.WALK
+	started_hint.emit(hint_array[0])
+
+func finish_hint():
+	hint_status = HINT_STAGES.NONE
+	hint_array.pop_front()
+	ended_hint.emit()
+	if hint_array.size() != 0:
+		start_hint()
+
+#endregion
+
+#region Dzika matma
 
 func _hav(phi_rad: float) -> float:
 	return (1 - cos(phi_rad)) / 2.0
@@ -109,3 +137,48 @@ func haversine_formula(start: Vector2, end: Vector2) -> float:
 	var hav_phi = _hav(delta_rad.x) + cos(start_rad.x) * cos(end_rad.x) * _hav(delta_rad.y)
 	var cos_phi = 1.0 - 2.0 * hav_phi
 	return acos(cos_phi)
+
+## Source: https://www.easyrgb.com/en/math.php
+func rgb_to_xyz(c: Color) -> Vector3:
+	var xyz = Vector3.ZERO
+	var lin := c.srgb_to_linear()
+	var r = lin.r
+	var g = lin.g
+	var b = lin.b
+	r *= 100
+	g *= 100
+	b *= 100
+	xyz.x = r * 0.4124 + g * 0.3576 + b * 0.1805
+	xyz.y = r * 0.2126 + g * 0.7152 + b * 0.0722
+	xyz.z = r * 0.0193 + g * 0.1192 + b * 0.9505
+	return xyz
+
+## D65, 2 deg
+## lab.x -> L, lab.y -> a, lab.z -> b
+func xyz_to_lab(c: Vector3) -> Vector3:
+	var lab = Vector3.ZERO
+	const REF_X := 95.047
+	const REF_Y := 100.000
+	const REF_Z := 108.883
+	const SIXTEEN := 16.0 / 116.0
+	var x = c.x / REF_X
+	var y = c.y / REF_Y
+	var z = c.z / REF_Z
+	if x > 0.008856:
+		x = pow(x, 0.33)
+	else:
+		x = x * 7.787 + SIXTEEN
+	if y > 0.008856:
+		y = pow(y, 0.33)
+	else:
+		y = y * 7.787 + SIXTEEN
+	if z > 0.008856:
+		z = pow(z, 0.33)
+	else:
+		z = z * 7.787 + SIXTEEN
+	lab.x = (116 * y) - 16
+	lab.y = 500 * (x - y)
+	lab.z = 200 * (y - z)
+	return lab
+
+#endregion

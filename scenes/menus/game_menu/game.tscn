@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3 uid="uid://cs8cunbmd7vuj"]
+[gd_scene load_steps=5 format=3 uid="uid://cs8cunbmd7vuj"]
 
 [ext_resource type="Script" uid="uid://b8foyju1pl1f3" path="res://scenes/menus/game_menu/game.gd" id="1_urfim"]
 [ext_resource type="Texture2D" uid="uid://dur7vjqxwsjo8" path="res://icon.svg" id="1_wv32l"]
+[ext_resource type="Texture2D" uid="uid://bktgip1ql72aa" path="res://images/UI/target.png" id="3_0vypr"]
 [ext_resource type="Script" uid="uid://0wcgclh14tst" path="res://addons/NativeCameraPlugin/NativeCamera.gd" id="3_26oq6"]
 
 [node name="GameMenu" type="Control"]
@@ -64,6 +65,20 @@ size_flags_stretch_ratio = 8.0
 texture = ExtResource("1_wv32l")
 expand_mode = 5
 
+[node name="CenterContainer" type="CenterContainer" parent="MarginView/Outer/View"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TextureRect" type="TextureRect" parent="MarginView/Outer/View/CenterContainer"]
+self_modulate = Color(1, 1, 1, 0.5019608)
+texture_filter = 1
+layout_mode = 2
+texture = ExtResource("3_0vypr")
+
 [node name="GPSLabel" type="Label" parent="MarginView/Outer"]
 visible = false
 custom_minimum_size = Vector2(5, 5)
@@ -96,7 +111,7 @@ alignment = 1
 
 [node name="ColourLabel" type="Label" parent="MarginView/Outer/Hint/Invisimals"]
 layout_mode = 2
-text = "Find colour"
+text = "Find colour:"
 
 [node name="ColorRect" type="ColorRect" parent="MarginView/Outer/Hint/Invisimals"]
 custom_minimum_size = Vector2(48, 48)
