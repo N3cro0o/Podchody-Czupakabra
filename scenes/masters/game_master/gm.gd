@@ -10,8 +10,48 @@ enum PLAYER_TYPE {
 	RUNAWAY_LEADER
 }
 
+enum HINT_TYPES {
+	SLENDERMAN,
+	INVISIMALS,
+	TIC_TAC_TOE,
+	PUZZLE
+}
+
+class HintProperties:
+	var hint_type := HINT_TYPES.INVISIMALS
+	var invisimals_colour := Color.WHITE
+	var location := Vector2.ZERO
+	
+	static func from_dictionary(dict: Dictionary) -> HintProperties:
+		var hint = HintProperties.new()
+		hint.hint_type = dict["hint_type"]
+		var r = dict["invisimals_colour_r"]
+		var g = dict["invisimals_colour_g"]
+		var b = dict["invisimals_colour_b"] 
+		var a = dict["invisimals_colour_a"]
+		hint.invisimals_colour = Color(r, g, b, a)
+		var x = dict["location_x"]
+		var y = dict["location_y"]
+		hint.location = Vector2(x, y)
+		return hint
+	
+	func to_dictionary() -> Dictionary:
+		var dict = {}
+		dict["hint_type"] = hint_type
+		dict["invisimals_colour_r"] = invisimals_colour.r
+		dict["invisimals_colour_g"] = invisimals_colour.g
+		dict["invisimals_colour_b"] = invisimals_colour.b
+		dict["invisimals_colour_a"] = invisimals_colour.a
+		dict["location_x"] = location.x
+		dict["location_y"] = location.y
+		return dict
+	
+
 var player_type := PLAYER_TYPE.SPECTATOR
 var debug_mode := false
+var hint_array: Array[HintProperties] = []
+
+signal recieved_hint(hint)
 
 func _ready() -> void:
 	scenes_dir["menu"] = preload("uid://bv1ho1eweofo5")
@@ -27,3 +67,34 @@ func change_scene(scene_name: String) -> void:
 
 func quit_game() -> void:
 	get_tree().quit(0)
+
+func is_hunter() -> bool:
+	return player_type == PLAYER_TYPE.HUNTER || player_type == PLAYER_TYPE.HUNTER_LEADER
+
+## Not so random for now, we will prepare only one -> colour search
+func send_random_hint(image: Image, location: Vector2) -> void:
+	if player_type != PLAYER_TYPE.RUNAWAY && player_type != PLAYER_TYPE.RUNAWAY_LEADER:
+		return
+	var rand_hint = HINT_TYPES.INVISIMALS
+	# After rolling for hint prepare data to send
+	var hint = HintProperties.new()
+	hint.hint_type = rand_hint
+	hint.location = location
+	match rand_hint:
+		HINT_TYPES.INVISIMALS:
+			# For colour hint implement random peer 
+			var size = image.get_size()
+			var x = randi_range(0, size.x)
+			var y = randi_range(0, size.y)
+			var colour = image.get_pixel(x, y)
+			hint.invisimals_colour = colour
+		_:
+			print("Nothing for now")
+	Nm.send_hint(hint)
+
+func on_network_hint_recieved(hint) -> void:
+	print(hint.location)
+	hint_array.push_back(hint)
+	if player_type != PLAYER_TYPE.HUNTER && player_type != PLAYER_TYPE.HUNTER_LEADER:
+		return
+	recieved_hint.emit(hint)

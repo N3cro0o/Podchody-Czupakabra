@@ -12,7 +12,7 @@ enum NETWORKING_MODE {
 @export var noray_connection_port := 8890
 
 var lobby_oid: String
-var peers_connected: Dictionary[int, Gm.PLAYER_TYPE] = {1: Gm.PLAYER_TYPE.HUNTER_LEADER}
+var peers_connected: Dictionary[int, Gm.PLAYER_TYPE] = {1: Gm.PLAYER_TYPE.RUNAWAY_LEADER}
 var peers_connected_types: Array[int] = []
 var curr_status := NETWORKING_MODE.NOT_CONNECTED
 
@@ -22,11 +22,13 @@ signal disconnected
 
 signal debug_print_text(String)
 signal player_lobby_information_recieved(Dictionary)
+signal network_hint_recieved(hint)
 
 func _ready() -> void:
 	Noray.on_connect_nat.connect(handle_connect)
 	Noray.on_connect_relay.connect(handle_connect)
 	server_started.connect(server_init_extra)
+	network_hint_recieved.connect(Gm.on_network_hint_recieved)
 
 func _exit_tree() -> void:
 	disconnect_from_host()
@@ -80,8 +82,8 @@ func noray_server_init() -> Error:
 func server_init_extra(_oid: String) -> void:
 	multiplayer.peer_connected.connect(peer_connected)
 	multiplayer.peer_disconnected.connect(peer_disconnected)
-	Gm.player_type = Gm.PLAYER_TYPE.HUNTER_LEADER
-	peers_connected_types = [0, 0, 0, 1, 0]
+	Gm.player_type = Gm.PLAYER_TYPE.RUNAWAY_LEADER
+	peers_connected_types = [0, 0, 0, 0, 1]
 
 func noray_connect_to_host(oid: String) -> Error:
 	var err := OK
@@ -138,6 +140,7 @@ func peer_connected(net_id: int) -> void:
 	var new_role = get_rarest_role()
 	peers_connected[net_id] = new_role
 	peers_connected_types[new_role] += 1
+	rpc_id(net_id, "get_player_role", new_role)
 	rpc("get_player_lobby_ids", peers_connected)
 
 func peer_disconnected(net_id: int) -> void:
@@ -171,6 +174,12 @@ func check_players_for_lobby() -> bool:
 func start_game():
 	rpc("started_game")
 
+func send_hint(hint: Gm.HintProperties):
+	if Gm.player_type != Gm.PLAYER_TYPE.RUNAWAY && Gm.player_type != Gm.PLAYER_TYPE.RUNAWAY_LEADER:
+		return
+	var hint_json = JSON.stringify(hint.to_dictionary())
+	rpc("recieve_hint", hint_json)
+
 #region RPC
 
 @rpc("call_local")
@@ -181,6 +190,10 @@ func rpc_print_debug_text(text: String) -> void:
 @rpc("call_local")
 func get_player_lobby_ids(ids: Dictionary) -> void:
 	player_lobby_information_recieved.emit(ids)
+
+@rpc()
+func get_player_role(new_role: Gm.PLAYER_TYPE) -> void:
+	Gm.player_type = new_role
 
 @rpc
 func disconnect_remote() -> void:
@@ -194,5 +207,15 @@ func disconnect_peer(peer_id: int) -> void:
 @rpc("authority", "call_local")
 func started_game():
 	Gm.change_scene("camera_game")
+
+@rpc("any_peer", "call_local")
+func recieve_hint(hint_json):
+	var json = JSON.new()
+	var err = json.parse(hint_json)
+	if err != OK:
+		push_error("Invalid json " + json.get_error_message() + " in " + str(json.get_error_line()))
+		return
+	var hint = json.data
+	network_hint_recieved.emit(Gm.HintProperties.from_dictionary(hint))
 
 #endregion

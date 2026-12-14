@@ -4,15 +4,23 @@ const CAMERA_ID := "0"
 const CAMERA_ROT := 90
 
 @onready var exit_button: Button = $MarginView/Outer/ButtonsBox/Exit
+@onready var hint_button: Button = $MarginView/Outer/ButtonsBox/Hint
 @onready var camera_view: TextureRect = $MarginView/Outer/View
 @onready var native_camera: NativeCamera = $NativeCamera
 @onready var gps_label: Label = $MarginView/Outer/GPSLabel
 @onready var gyro_label: Label = $MarginView/Outer/GyroLabel
 @onready var gps_timer: Timer = $GPSTimer
+@onready var hint_timer: Timer = $HintTimer
+
+@onready var invisimals: HBoxContainer = $MarginView/Outer/Hint/Invisimals
+@onready var invisimals_colour: ColorRect = $MarginView/Outer/Hint/Invisimals/ColorRect
+@onready var invisimals_precision_label: Label = $MarginView/Outer/Hint/Invisimals/PrecisionColourLabel
 
 var cameras: Array[CameraInfo]
 var camera_texture: ImageTexture = null
+var camera_started := false
 var gps_provider
+var gps_location_dict
 
 var debug_timer := 0
 
@@ -25,10 +33,15 @@ var k : float = 0.98
 
 func _ready() -> void:
 	get_tree().on_request_permissions_result.connect(perm_check)
+	Gm.recieved_hint.connect(_on_gm_recieved_hint)
+	hint_button.visible = !Gm.is_hunter()
+	if !OS.has_feature("android"):
+		return
 	await get_tree().process_frame
 	# Camera shit
 	if native_camera.has_camera_permission():
 		get_cameras()
+		start_camera()
 	else:
 		native_camera.request_camera_permission()
 	# Magneto guano
@@ -80,6 +93,8 @@ func update_texture(image: Image) -> void:
 		camera_texture.update(image)
 		
 func start_camera() -> void:
+	if camera_started:
+		return
 	print("Request start camera")
 	var request = native_camera.create_feed_request()
 	request.set_camera_id(cameras[0].get_camera_id())
@@ -111,6 +126,9 @@ func _on_stop_camera_pressed() -> void:
 	stop_camera()
 
 func _on_gps_timer_timeout() -> void:
+	if !OS.has_feature("android"):
+		gps_timer.call_deferred("stop")
+		return
 	if OS.request_permissions() :
 		enable_gps()
 
@@ -121,6 +139,9 @@ func perm_check(permName, wasGranted):
 	if permName == "android.permission.ACCESS_FINE_LOCATION" and wasGranted == true:
 		enable_gps()
 		gps_timer.call_deferred("stop")
+	if permName == "android.permission.CAMERA" and wasGranted == true:
+		get_cameras()
+		start_camera()
 
 func enable_gps():
 	gps_provider = Engine.get_singleton("PraxisMapperGPSPlugin")
@@ -130,9 +151,25 @@ func enable_gps():
 		gps_provider.StartListening()
 
 func gps_listener(dict: Dictionary) -> void:
+	gps_location_dict = dict
 	gps_label.text = str(dict)
 
 #endregion
 
 func _on_exit_pressed() -> void:
 	Gm.change_scene("lobby")
+
+func _on_hint_pressed() -> void:
+	var pos_vec = Vector2(gps_location_dict["longitude"], gps_location_dict["latitude"])
+	Gm.send_random_hint(camera_texture.get_image(), pos_vec)
+
+func _on_hint_timer_timeout() -> void:
+	pass # Replace with function body.
+
+func _on_gm_recieved_hint(hint: Gm.HintProperties) -> void:
+	match hint.hint_type:
+		Gm.HINT_TYPES.INVISIMALS:
+			invisimals.visible = true
+			invisimals_colour.color = hint.invisimals_colour
+		_:
+			print("Not implemented")
