@@ -33,6 +33,7 @@ func _ready() -> void:
 	Noray.on_connect_relay.connect(handle_connect)
 	server_started.connect(server_init_extra)
 	network_hint_recieved.connect(Gm.on_network_hint_recieved)
+	Gm.ended_hint.connect(func(): rpc("recieve_hint_done"))
 
 func _exit_tree() -> void:
 	disconnect_from_host()
@@ -189,7 +190,7 @@ func send_hunter_location(vec: Vector2) -> void:
 
 #region RPC
 
-@rpc("call_local")
+@rpc("any_peer", "call_local")
 func rpc_print_debug_text(text: String) -> void:
 	print(text)
 	debug_print_text.emit(text)
@@ -224,6 +225,10 @@ func recieve_hint(hint_json):
 		return
 	var hint = json.data
 	network_hint_recieved.emit(Gm.HintProperties.from_dictionary(hint))
+
+@rpc("any_peer", "call_local")
+func recieve_hint_done():
+	print("Hunters finished hint")
 
 @rpc("any_peer", "call_local")
 func recieve_hunter_location(vec: Vector2):

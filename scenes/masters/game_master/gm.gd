@@ -110,6 +110,9 @@ func on_network_hint_recieved(hint) -> void:
 	if hint_status == HINT_STAGES.NONE:
 		start_hint()
 
+func game_over() -> void:
+	Nm.send_debug_text_rpc("GAME OVER")
+
 #region Hinty
 
 func start_hint():
@@ -120,6 +123,7 @@ func finish_hint():
 	hint_status = HINT_STAGES.NONE
 	hint_array.pop_front()
 	ended_hint.emit()
+	await get_tree().process_frame
 	if hint_array.size() != 0:
 		start_hint()
 

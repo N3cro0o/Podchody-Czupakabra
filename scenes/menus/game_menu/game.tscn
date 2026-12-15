@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3 uid="uid://cs8cunbmd7vuj"]
+[gd_scene load_steps=6 format=3 uid="uid://cs8cunbmd7vuj"]
 
 [ext_resource type="Script" uid="uid://b8foyju1pl1f3" path="res://scenes/menus/game_menu/game.gd" id="1_urfim"]
 [ext_resource type="Texture2D" uid="uid://dur7vjqxwsjo8" path="res://icon.svg" id="1_wv32l"]
 [ext_resource type="Texture2D" uid="uid://bktgip1ql72aa" path="res://images/UI/target.png" id="3_0vypr"]
 [ext_resource type="Script" uid="uid://0wcgclh14tst" path="res://addons/NativeCameraPlugin/NativeCamera.gd" id="3_26oq6"]
+[ext_resource type="Texture2D" uid="uid://c2hovb0oe5kvv" path="res://images/UI/arrow.png" id="4_bdtte"]
 
 [node name="GameMenu" type="Control"]
 layout_mode = 3
@@ -79,6 +80,33 @@ texture_filter = 1
 layout_mode = 2
 texture = ExtResource("3_0vypr")
 
+[node name="TargetBox" type="CenterContainer" parent="MarginView/Outer/View"]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -78.0
+offset_bottom = 78.0
+grow_horizontal = 0
+pivot_offset = Vector2(39, 39)
+
+[node name="Arrow" type="TextureRect" parent="MarginView/Outer/View/TargetBox"]
+texture_filter = 1
+layout_mode = 2
+texture = ExtResource("4_bdtte")
+
+[node name="DebugLabel" type="Label" parent="MarginView/Outer/View"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -211.0
+offset_right = 340.0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 12
+vertical_alignment = 2
+
 [node name="GPSLabel" type="Label" parent="MarginView/Outer"]
 visible = false
 custom_minimum_size = Vector2(5, 5)
@@ -146,7 +174,7 @@ autostart = true
 wait_time = 300.0
 
 [node name="DistanceTimer" type="Timer" parent="."]
-wait_time = 30.0
+wait_time = 10.0
 
 [connection signal="pressed" from="MarginView/Outer/ButtonsBox/Exit" to="." method="_on_exit_pressed"]
 [connection signal="pressed" from="MarginView/Outer/ButtonsBox/Start camera" to="." method="_on_start_camera_pressed"]

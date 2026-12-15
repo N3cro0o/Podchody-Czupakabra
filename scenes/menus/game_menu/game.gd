@@ -14,6 +14,8 @@ const CIELAB_JND = 2.3
 @onready var gps_timer: Timer = $GPSTimer
 @onready var hint_timer: Timer = $HintTimer
 @onready var distance_timer: Timer = $DistanceTimer
+@onready var target_box: CenterContainer = $MarginView/Outer/View/TargetBox
+@onready var debug_label: Label = $MarginView/Outer/View/DebugLabel
 
 @onready var invisimals: HBoxContainer = $MarginView/Outer/Hint/Invisimals
 @onready var invisimals_colour: ColorRect = $MarginView/Outer/Hint/Invisimals/ColorRect
@@ -44,6 +46,7 @@ var k : float = 0.98
 func _ready() -> void:
 	get_tree().on_request_permissions_result.connect(perm_check)
 	Gm.started_hint.connect(_on_gm_recieved_hint)
+	Gm.ended_hint.connect(_on_gm_finished_hint)
 	
 	hint_button.visible = !Gm.is_hunter()
 	hunter_distance_box.visible = !Gm.is_hunter()
@@ -53,9 +56,7 @@ func _ready() -> void:
 		Nm.network_hunter_location_recieved.connect(_on_hunter_location_recieved)
 	if !OS.has_feature("android"):
 		return
-		
 	await get_tree().process_frame
-	
 	# Camera shit
 	if native_camera.has_camera_permission():
 		get_cameras()
@@ -79,20 +80,44 @@ func _exit_tree() -> void:
 
 func _physics_process(delta: float) -> void:
 	rotation_vec = get_rotation_vec(delta)
+	if current_hint != null && Gm.hint_status == Gm.HINT_STAGES.WALK && Gm.is_hunter():
+		var delta_vec = current_hint.location - get_location_vector()
+		var distance = Gm.haversine_formula(current_hint.location, get_location_vector()) * EARTH_R
+		var yaw_target = Vector2.UP.angle_to(delta_vec)
+		yaw_target = yaw_target - rotation_vec.y
+		target_box.rotation = yaw_target
+		if distance < 20:
+			Gm.hint_status = Gm.HINT_STAGES.SOLVE
+			target_box.visible = false
+			match current_hint.hint_type:
+				Gm.HINT_TYPES.INVISIMALS:
+					invisimals.visible = true
+					invisimals_colour.color = current_hint.invisimals_colour
+					var xyz = Gm.rgb_to_xyz(current_hint.invisimals_colour)
+					cielab_invisimals_colour = Gm.xyz_to_lab(xyz)
+				_:
+					print("Not implemented")
 	if debug_timer > 30:
 		var str_vec = "Rotation vec: %s" % rotation_vec
 		var prec_str = "%0.3f" % invisimals_precision
+		debug_label_update()
 		gyro_label.text = str_vec
 		invisimals_precision_label.text = prec_str
 		debug_timer = 0
 	else:
 		debug_timer += 1
-	if current_hint != null && current_hint.hint_type != Gm.HINT_TYPES.NOTHING:
+	if current_hint != null && current_hint.hint_type != Gm.HINT_TYPES.NOTHING && Gm.hint_status == Gm.HINT_STAGES.SOLVE:
 		const MIN := 1.0
 		const MAX := 10.0
 		hint_ticks += 1
 		# 60 ticks = 1 sec. Divide by 120 secs to get 2 mins. Sub 60 secs to wait 1 minute. And clamp
-		invisimals_precision = clampf(lerpf(MIN, MAX, (hint_ticks / 60.0) / 120.0 - 60.0), MIN, MAX)
+		if current_hint.hint_type == Gm.HINT_TYPES.INVISIMALS:
+			invisimals_precision = clampf(lerpf(MIN, MAX, (hint_ticks / 60.0) / 120.0 - 60.0), MIN, MAX)
+
+func debug_label_update():
+	debug_label.text = "initial_yaw: %0.2f\nrotation_vec: %v\nposition: %v\nGm.hint_status: %s\ninvisimals_precision: %0.2f\n" % \
+		[initial_yaw, rotation_vec, get_location_vector(), Gm.hint_status, invisimals_precision]
+	debug_label.text += "gps_timer: %0.2f\nhint_timer: %0.2f\ndistance_timer: %0.2f\n" % [gps_timer.time_left, hint_timer.time_left, distance_timer.time_left]
 
 func get_rotation_vec(delta: float) -> Vector3:
 	var magneto := Input.get_magnetometer().rotated(-Vector3.FORWARD, rotation_vec.z).rotated(Vector3.RIGHT, rotation_vec.x)
@@ -106,6 +131,11 @@ func get_rotation_vec(delta: float) -> Vector3:
 	yaw = lerp_angle(yaw_magnet, yaw + gyro.y * delta, k)
 	roll = lerp_angle(roll_acc, roll + gyro.z * delta, k)
 	return Vector3(pitch, yaw - initial_yaw, roll)
+
+func get_location_vector() -> Vector2:
+	if gps_location_dict == null || gps_location_dict.keys().size() == 0:
+		return Vector2.ZERO
+	return Vector2(gps_location_dict["longitude"], gps_location_dict["latitude"])
 
 #region Camera
 
@@ -140,15 +170,14 @@ func stop_camera() -> void:
 func get_middle_colour(image: Image) -> void:
 	var middle_point = image.get_size() / 2
 	var colour = image.get_pixelv(middle_point)
-	if current_hint != null && current_hint.hint_type == Gm.HINT_TYPES.INVISIMALS:
+	if current_hint != null && current_hint.hint_type == Gm.HINT_TYPES.INVISIMALS && Gm.hint_status == Gm.HINT_STAGES.SOLVE:
 		# We are gonna use here CIE76 to determine colour diffrence. It's the most basic
 		# and the faster algo from CIE family. CIEDE2000 is overkill
 		var xyz_colour = Gm.rgb_to_xyz(colour)
 		var lab_colour = Gm.xyz_to_lab(xyz_colour)
 		var distance = cielab_invisimals_colour.distance_to(lab_colour)
 		if distance <= 2 * CIELAB_JND * invisimals_precision:
-			pass
-		pass
+			Gm.finish_hint()
 
 func _on_native_camera_frame_available(a_info: FrameInfo) -> void:
 	var i = a_info.get_image()
@@ -203,7 +232,10 @@ func _on_exit_pressed() -> void:
 	Gm.change_scene("lobby")
 
 func _on_hint_pressed() -> void:
-	var pos_vec = Vector2(gps_location_dict["longitude"], gps_location_dict["latitude"])
+	var pos_vec = get_location_vector()
+	if camera_texture == null:
+		var image = Image.load_from_file("res://images/UI/arrow.png")
+		camera_texture = ImageTexture.create_from_image(image)
 	Gm.send_random_hint(camera_texture.get_image(), pos_vec)
 
 func _on_hint_timer_timeout() -> void:
@@ -211,19 +243,20 @@ func _on_hint_timer_timeout() -> void:
 
 func _on_gm_recieved_hint(hint: Gm.HintProperties) -> void:
 	current_hint = hint
-	match hint.hint_type:
-		Gm.HINT_TYPES.INVISIMALS:
-			invisimals.visible = true
-			invisimals_colour.color = hint.invisimals_colour
-			var xyz = Gm.rgb_to_xyz(hint.invisimals_colour)
-			cielab_invisimals_colour = Gm.xyz_to_lab(xyz)
-		_:
-			print("Not implemented")
+	target_box.visible = true
+
+func _on_gm_finished_hint() -> void:
+	hint_ticks = 0
+	cielab_invisimals_colour = Vector3.ZERO
+	invisimals_precision = 1.0
+	current_hint = null
 
 func _on_distance_timer_timeout() -> void:
-	Nm.send_hunter_location(Vector2(gps_location_dict["longitude"], gps_location_dict["latitude"]))
+	Nm.send_hunter_location(get_location_vector())
 
 func _on_hunter_location_recieved(vec: Vector2) -> void:
-	var our_vec = Vector2(gps_location_dict["longitude"], gps_location_dict["latitude"])
+	var our_vec = get_location_vector()
 	var distance = Gm.haversine_formula(vec, our_vec) * EARTH_R
-	distance_label.text = "Distance from hunters: %0.2f m!" & distance
+	distance_label.text = "Distance from hunters: %0.2f m!" % distance
+	if distance < 10.0:
+		Gm.game_over()
