@@ -34,7 +34,7 @@ func over_packet_peer(peer: PacketPeer, timeout: float = 8.0, frequency: float =
 		while peer.get_available_packet_count() > 0:
 			var packet = peer.get_packet()
 			var incoming_status = HandshakeStatus.from_string(packet.get_string_from_ascii())
-
+			
 			# We did get a packet, so that means we read them
 			status.did_read = true
 
@@ -46,7 +46,8 @@ func over_packet_peer(peer: PacketPeer, timeout: float = 8.0, frequency: float =
 			if incoming_status.did_handshake and status.did_handshake:
 				result = OK
 				timeout = 0 # Break outer loop
-
+			print(incoming_status._to_string())
+		
 		# Send our state
 		peer.put_packet(status.to_string().to_ascii_buffer())
 

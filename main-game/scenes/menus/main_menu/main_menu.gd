@@ -1,5 +1,7 @@
 class_name MainMenu extends MarginContainer
 
+@onready var logs: Label = $Logs
+
 func play_button_on_press():
 	Gm.change_scene("lobby")
 
@@ -16,3 +18,9 @@ func _on_upnp_button_pressed() -> void:
 
 func _on_wsocket_button_pressed() -> void:
 	pass # Replace with function body.
+
+func _on_get_logs_pressed() -> void:
+	var path = "user://logs/godot.log"
+	var dir = FileAccess.open(path, FileAccess.READ)
+	logs.visible = !logs.visible 
+	logs.text = dir.get_as_text()

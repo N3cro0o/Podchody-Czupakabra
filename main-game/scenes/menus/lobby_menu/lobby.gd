@@ -89,3 +89,6 @@ func _on_start_game_pressed() -> void:
 	# Start gamingo, rad!
 	# TODO send message to peers to start game
 	Nm.start_game()
+
+func _on_return_to_menu_pressed() -> void:
+	Gm.change_scene("menu")

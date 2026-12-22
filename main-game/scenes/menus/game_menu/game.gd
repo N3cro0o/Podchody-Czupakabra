@@ -118,6 +118,12 @@ func debug_label_update():
 	debug_label.text = "initial_yaw: %0.2f\nrotation_vec: %v\nposition: %v\nGm.hint_status: %s\ninvisimals_precision: %0.2f\n" % \
 		[initial_yaw, rotation_vec, get_location_vector(), Gm.hint_status, invisimals_precision]
 	debug_label.text += "gps_timer: %0.2f\nhint_timer: %0.2f\ndistance_timer: %0.2f\n" % [gps_timer.time_left, hint_timer.time_left, distance_timer.time_left]
+	var type = Gm.HINT_TYPES.NOTHING
+	var location = get_location_vector()
+	if current_hint != null:
+		type = current_hint.hint_type
+		location = current_hint.location
+	debug_label.text += "current_hint: %s\ncurrent_hint.type: %d\ncurrent_hint.location: %v" % [current_hint != null, type, location]
 
 func get_rotation_vec(delta: float) -> Vector3:
 	var magneto := Input.get_magnetometer().rotated(-Vector3.FORWARD, rotation_vec.z).rotated(Vector3.RIGHT, rotation_vec.x)

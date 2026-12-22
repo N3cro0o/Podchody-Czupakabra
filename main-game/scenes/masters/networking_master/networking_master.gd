@@ -15,6 +15,7 @@ var lobby_oid: String
 var peers_connected: Dictionary[int, Gm.PLAYER_TYPE] = {1: Gm.PLAYER_TYPE.RUNAWAY_LEADER}
 var peers_connected_types: Array[int] = []
 var curr_status := NETWORKING_MODE.NOT_CONNECTED
+var used_relay := false
 
 var hunter_leader_id
 var runaway_leader_id
@@ -89,17 +90,24 @@ func server_init_extra(_oid: String) -> void:
 	multiplayer.peer_disconnected.connect(peer_disconnected)
 	Gm.player_type = Gm.PLAYER_TYPE.RUNAWAY_LEADER
 	peers_connected_types = [0, 0, 0, 0, 1]
+	DisplayServer.clipboard_set(Noray.oid)
 
 func noray_connect_to_host(oid: String) -> Error:
 	var err := OK
+	used_relay = false
 	if curr_status == NETWORKING_MODE.NOT_CONNECTED:
 		err = await noray_register_connection()
 	if err != OK:
 		return err
 	curr_status = NETWORKING_MODE.JOINING
-	err = Noray.connect_nat(oid)
+	print("Starting NAT")
+	lobby_oid = oid
+	err = Noray.connect_relay(lobby_oid)
 	if err != OK:
-		return err
+		print("Error while starting NAT: ", err)
+		err = relay_fallback()
+		if err != OK:
+			return err
 	return OK
 
 func handle_connect(address: String, port: int) -> Error:
@@ -111,7 +119,7 @@ func handle_connect(address: String, port: int) -> Error:
 func handle_host_connect(address: String, port: int) -> Error:
 	print("Client connected data: %s:%s" % [address, port])
 	var game_peer = multiplayer.multiplayer_peer
-	var err = await PacketHandshake.over_enet(game_peer.host, address, port)
+	var err = await PacketHandshake.over_enet(game_peer.host, address, port, 60.0)
 	if err != OK:
 		push_error("Handshale failed: %s" % err)
 		return err
@@ -120,14 +128,25 @@ func handle_host_connect(address: String, port: int) -> Error:
 	
 func handle_client_connect(address: String, port: int) -> Error:
 	print("Server data: %s:%s" % [address, port])
+	print("Client local port: %s" % [Noray.local_port])
 	var udp = PacketPeerUDP.new()
-	udp.bind(Noray.local_port)
-	udp.set_dest_address(address, port)
-	var err = await PacketHandshake.over_packet_peer(udp)
+	var err := udp.bind(Noray.local_port)
+	if err != OK:
+		push_error("UDP bind died: %s" % err)
+		print("UDP bind died: %s" % err)
+		return err
+	err = udp.set_dest_address(address, port)
+	if err != OK:
+		push_error("UDP address is gone...: %s" % err)
+		print("UDP address is gone...: %s" % err)
+		return err
+	err = await PacketHandshake.over_packet_peer(udp, 60.0)
 	udp.close()
 	print("UDP closed")
 	if err != OK:
 		push_error("Handshake failed: %s" % err)
+		if !used_relay:
+			return relay_fallback()
 		return err
 	var game_peer = ENetMultiplayerPeer.new()
 	err = game_peer.create_client(address, port, 0, 0, 0, Noray.local_port)
@@ -138,6 +157,17 @@ func handle_client_connect(address: String, port: int) -> Error:
 	print("Client connected")
 	curr_status = NETWORKING_MODE.JOINED
 	client_connected.emit(address, port)
+	return OK
+
+func relay_fallback() -> Error:
+	if used_relay:
+		return ERR_ALREADY_IN_USE
+	used_relay = true
+	print("Starting Relay")
+	var err := Noray.connect_relay(lobby_oid)
+	if err != OK:
+		print("Error while starting Relay: ", err)
+		return err
 	return OK
 
 func peer_connected(net_id: int) -> void:
