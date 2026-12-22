@@ -29,12 +29,12 @@ func setup_server(oid: String) -> void:
 	connect_button.disabled = true
 	host_button.visible = false
 	disconnect_button.visible = true
-	start_game_button.visible = true
-	update_lobby_label(Nm.peers_connected)
+	update_lobby_label(Nm.peers_connected, Nm.peers_connected_status)
 
 func client_connected(_addr: String, _port: int) -> void:
 	host_button.visible = false
 	disconnect_button.visible = true
+	start_game_button.visible = true
 
 func disconnected() -> void:
 	host_button.visible = true
@@ -49,15 +49,16 @@ func disconnected() -> void:
 	if Nm.client_connected.is_connected(client_connected):
 		Nm.client_connected.disconnect(client_connected)
 
-func update_lobby_label(ids: Dictionary) -> void:
+func update_lobby_label(ids: Dictionary, status_dict: Dictionary) -> void:
 	runaways_lobby_label.text = "Runaways:"
 	hunters_lobby_label.text = "Hunters:"
 	for id in ids:
 		var player_type = ids[id]
+		var player_status = status_dict[id]
 		if player_type == Gm.PLAYER_TYPE.HUNTER || player_type == Gm.PLAYER_TYPE.HUNTER_LEADER:
-			hunters_lobby_label.text += "\n%s" % [str(id)]
+			hunters_lobby_label.text += "\n%s (%s)" % [str(id), player_status]
 		elif player_type == Gm.PLAYER_TYPE.RUNAWAY || player_type == Gm.PLAYER_TYPE.RUNAWAY_LEADER:
-			runaways_lobby_label.text += "\n%s" % [str(id)]
+			runaways_lobby_label.text += "\n%s (%s)" % [str(id), player_status]
 
 func _on_host_pressed() -> void:
 	Nm.server_started.connect(setup_server)
@@ -74,21 +75,23 @@ func _on_disconnect_pressed() -> void:
 	Nm.disconnect_from_host()
 
 func _on_start_game_pressed() -> void:
-	print("Pressed start button")
-	if !Gm.debug_mode:
-		if !multiplayer.is_server():
-			var str_err = "IDK how but you are not server"
-			push_error(str_err)
-			errors_label.text = str_err
-			return
-		if !Nm.check_players_for_lobby():
-			var str_err = "One Hunter and one Runaway needed to start"
-			push_error(str_err)
-			errors_label.text = str_err
-			return
+	#print("Pressed start button")
+	#if !Gm.debug_mode:
+		#if !multiplayer.is_server():
+			#var str_err = "IDK how but you are not server"
+			#push_error(str_err)
+			#errors_label.text = str_err
+			#return
+		#if !Nm.check_players_for_lobby():
+			#var str_err = "One Hunter and one Runaway needed to start"
+			#push_error(str_err)
+			#errors_label.text = str_err
+			#return
 	# Start gamingo, rad!
 	# TODO send message to peers to start game
-	Nm.start_game()
+	#Nm.start_game()
+	Nm.client_toggle_ready()
+	print("Client ready status: %s" % Gm.player_ready)
 
 func _on_return_to_menu_pressed() -> void:
 	Gm.change_scene("menu")

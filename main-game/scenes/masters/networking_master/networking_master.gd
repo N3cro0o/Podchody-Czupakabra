@@ -12,8 +12,9 @@ enum NETWORKING_MODE {
 @export var noray_connection_port := 8890
 
 var lobby_oid: String
-var peers_connected: Dictionary[int, Gm.PLAYER_TYPE] = {1: Gm.PLAYER_TYPE.RUNAWAY_LEADER}
+var peers_connected: Dictionary[int, Gm.PLAYER_TYPE] = {1: Gm.PLAYER_TYPE.SPECTATOR}
 var peers_connected_types: Array[int] = []
+var peers_connected_status: Dictionary[int, bool] = {1: false}
 var curr_status := NETWORKING_MODE.NOT_CONNECTED
 var used_relay := false
 
@@ -25,7 +26,7 @@ signal client_connected(String, int)
 signal disconnected
 
 signal debug_print_text(text: String)
-signal player_lobby_information_recieved(dict: Dictionary)
+signal player_lobby_information_recieved(dict: Dictionary, status: Dictionary)
 signal network_hint_recieved(hint)
 signal network_hunter_location_recieved(vec: Vector2)
 
@@ -90,6 +91,8 @@ func server_init_extra(_oid: String) -> void:
 	multiplayer.peer_disconnected.connect(peer_disconnected)
 	Gm.player_type = Gm.PLAYER_TYPE.RUNAWAY_LEADER
 	peers_connected_types = [0, 0, 0, 0, 1]
+	peers_connected = {1: Gm.PLAYER_TYPE.SPECTATOR}
+	peers_connected_status = {1: false}
 	DisplayServer.clipboard_set(Noray.oid)
 
 func noray_connect_to_host(oid: String) -> Error:
@@ -102,7 +105,7 @@ func noray_connect_to_host(oid: String) -> Error:
 	curr_status = NETWORKING_MODE.JOINING
 	print("Starting NAT")
 	lobby_oid = oid
-	err = Noray.connect_relay(lobby_oid)
+	err = Noray.connect_nat(lobby_oid)
 	if err != OK:
 		print("Error while starting NAT: ", err)
 		err = relay_fallback()
@@ -159,6 +162,10 @@ func handle_client_connect(address: String, port: int) -> Error:
 	client_connected.emit(address, port)
 	return OK
 
+func client_toggle_ready() -> void:
+	Gm.player_ready = !Gm.player_ready
+	rpc_id(1, "toggle_player_ready", multiplayer.get_unique_id(), Gm.player_ready)
+
 func relay_fallback() -> Error:
 	if used_relay:
 		return ERR_ALREADY_IN_USE
@@ -175,14 +182,16 @@ func peer_connected(net_id: int) -> void:
 	var new_role = get_rarest_role()
 	peers_connected[net_id] = new_role
 	peers_connected_types[new_role] += 1
+	peers_connected_status[net_id] = false
 	rpc_id(net_id, "get_player_role", new_role)
-	rpc("get_player_lobby_ids", peers_connected)
+	rpc("get_player_lobby_ids", peers_connected, peers_connected_status)
 
 func peer_disconnected(net_id: int) -> void:
 	print("Peer ID disconnected: %d" % net_id)
 	peers_connected_types[peers_connected[net_id]] -= 1
 	peers_connected.erase(net_id)
-	rpc("get_player_lobby_ids", peers_connected)
+	peers_connected_status.erase(net_id)
+	rpc("get_player_lobby_ids", peers_connected, peers_connected_status)
 
 func send_debug_text_rpc(text: String) -> void:
 	rpc("rpc_print_debug_text", text)
@@ -206,6 +215,21 @@ func check_players_for_lobby() -> bool:
 	var huntr = peers_connected_types[Gm.PLAYER_TYPE.HUNTER] + peers_connected_types[Gm.PLAYER_TYPE.HUNTER_LEADER]
 	return (huntr > 0) && (runaway > 0)
 
+func check_start_game() -> void:
+	var check := true
+	var skip_first := true
+	for stat in peers_connected_status:
+		if skip_first:
+			skip_first = false
+			continue
+		if !stat:
+			check = false
+			break
+	if check:
+		start_game()
+	else:
+		print("Not enough players")
+
 func start_game():
 	rpc("started_game")
 
@@ -226,8 +250,8 @@ func rpc_print_debug_text(text: String) -> void:
 	debug_print_text.emit(text)
 
 @rpc("call_local")
-func get_player_lobby_ids(ids: Dictionary) -> void:
-	player_lobby_information_recieved.emit(ids)
+func get_player_lobby_ids(ids: Dictionary, status: Dictionary) -> void:
+	player_lobby_information_recieved.emit(ids, status)
 
 @rpc()
 func get_player_role(new_role: Gm.PLAYER_TYPE) -> void:
@@ -241,6 +265,23 @@ func disconnect_remote() -> void:
 @rpc("authority")
 func disconnect_peer(peer_id: int) -> void:
 	multiplayer.multiplayer_peer.disconnect_peer(peer_id)
+
+@rpc("any_peer")
+func toggle_player_ready(peer_id: int, status: bool) -> void:
+	peers_connected_status[peer_id] = status
+	print("Client %d status: %s" % [peer_id, peers_connected_status[peer_id]])
+	rpc("get_player_lobby_ids", peers_connected, peers_connected_status)
+	var check := true
+	var skip_first := true
+	for stat in peers_connected_status:
+		if skip_first:
+			skip_first = false
+			continue
+		if !stat:
+			check = false
+			break
+	if check:
+		get_tree().create_timer(5).timeout.connect(check_start_game)
 
 @rpc("authority", "call_local")
 func started_game():

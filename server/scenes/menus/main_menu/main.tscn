@@ -1,0 +1,77 @@
+[gd_scene load_steps=2 format=3 uid="uid://bkn0ibokmplo2"]
+
+[ext_resource type="Script" uid="uid://oanghp5rrujy" path="res://scenes/menus/main_menu/main.gd" id="1_fqgvj"]
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_fqgvj")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 5
+
+[node name="Center" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Title" type="Label" parent="Margin/Center"]
+layout_mode = 2
+text = "Podchody server"
+horizontal_alignment = 1
+
+[node name="ButtonsBox" type="HBoxContainer" parent="Margin/Center"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Host" type="Button" parent="Margin/Center/ButtonsBox"]
+layout_mode = 2
+text = "Host"
+
+[node name="Disconnect" type="Button" parent="Margin/Center/ButtonsBox"]
+layout_mode = 2
+disabled = true
+text = "Disconnect"
+
+[node name="HSeparator" type="HSeparator" parent="Margin/Center"]
+layout_mode = 2
+
+[node name="Status" type="Label" parent="Margin/Center"]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Oid" type="Label" parent="Margin/Center"]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="LobbyBox" type="HBoxContainer" parent="Margin/Center"]
+layout_mode = 2
+theme_override_constants/separation = 5
+alignment = 1
+
+[node name="Runaways" type="Label" parent="Margin/Center/LobbyBox"]
+custom_minimum_size = Vector2(0, 200)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Hunters" type="Label" parent="Margin/Center/LobbyBox"]
+custom_minimum_size = Vector2(0, 200)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[connection signal="pressed" from="Margin/Center/ButtonsBox/Host" to="." method="_on_host_pressed"]
+[connection signal="pressed" from="Margin/Center/ButtonsBox/Disconnect" to="." method="_on_disconnect_pressed"]

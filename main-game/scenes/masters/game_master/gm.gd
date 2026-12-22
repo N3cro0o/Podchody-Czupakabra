@@ -54,6 +54,7 @@ class HintProperties:
 		return dict
 
 var player_type := PLAYER_TYPE.SPECTATOR
+var player_ready := false
 var hint_status := HINT_STAGES.NONE
 var debug_mode := false
 var hint_array: Array[HintProperties] = []

@@ -68,9 +68,9 @@ layout_mode = 2
 text = "Send debug text"
 
 [node name="StartGame" type="Button" parent="Margin/VOuter"]
-visible = false
 layout_mode = 2
-text = "Start game"
+toggle_mode = true
+text = "Ready"
 
 [node name="LobbyBox" type="HBoxContainer" parent="Margin/VOuter"]
 layout_mode = 2

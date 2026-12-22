@@ -11,8 +11,24 @@ config_version=5
 [application]
 
 config/name="Podchody Server"
+run/main_scene="uid://bkn0ibokmplo2"
 config/features=PackedStringArray("4.5", "Mobile")
 config/icon="res://icon.svg"
+
+[autoload]
+
+Gm="*res://scenes/masters/game_master/gm.tscn"
+Nm="*res://scenes/masters/networking_master/nm.tscn"
+Noray="*res://addons/netfox.noray/noray.gd"
+PacketHandshake="*res://addons/netfox.noray/packet-handshake.gd"
+
+[dotnet]
+
+project/assembly_name="Podchody Server"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/netfox.internals/plugin.cfg", "res://addons/netfox.noray/plugin.cfg")
 
 [rendering]
 
