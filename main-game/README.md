@@ -35,3 +35,7 @@ Innym rozwiązaniem jest przygotowanie [zmiennych środowiskowych](https://docs.
 Godot 4.6 pozmieniał api androida i biblioteka nie działa kekw
 * [Godot GPS Plugin](https://github.com/PraxisMapper/GodotGPSPlugin)
 * [Netfox.Noray](https://godotengine.org/asset-library/asset/2376)
+
+## Poradniki
+
+* [Mobile Sensors Tutorial](https://github.com/ramatakinc/mobile-sensors-tutorial)

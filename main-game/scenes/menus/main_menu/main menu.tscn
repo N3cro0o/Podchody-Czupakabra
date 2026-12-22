@@ -45,6 +45,10 @@ layout_mode = 2
 layout_mode = 2
 text = "Graj ziomo"
 
+[node name="GetLogs" type="Button" parent="MainVBox/MarginContainer/ButtonVBox"]
+layout_mode = 2
+text = "Open logs"
+
 [node name="QuitButton" type="Button" parent="MainVBox/MarginContainer/ButtonVBox"]
 layout_mode = 2
 text = "Koniec gierki"
@@ -53,5 +57,14 @@ text = "Koniec gierki"
 layout_mode = 2
 size_flags_vertical = 3
 
+[node name="Logs" type="Label" parent="."]
+visible = false
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+size_flags_vertical = 1
+theme_override_font_sizes/font_size = 8
+autowrap_mode = 2
+
 [connection signal="pressed" from="MainVBox/MarginContainer/ButtonVBox/PlayButton" to="." method="play_button_on_press"]
+[connection signal="pressed" from="MainVBox/MarginContainer/ButtonVBox/GetLogs" to="." method="_on_get_logs_pressed"]
 [connection signal="pressed" from="MainVBox/MarginContainer/ButtonVBox/QuitButton" to="." method="_on_quit_button_pressed"]

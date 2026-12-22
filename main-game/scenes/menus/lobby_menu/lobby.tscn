@@ -28,6 +28,9 @@ layout_mode = 2
 theme_override_constants/separation = 10
 alignment = 1
 
+[node name="Errors" type="Label" parent="Margin/VOuter"]
+layout_mode = 2
+
 [node name="Status" type="Label" parent="Margin/VOuter"]
 layout_mode = 2
 
@@ -59,16 +62,39 @@ size_flags_horizontal = 3
 text = "Connect
 "
 
-[node name="Lobby" type="Label" parent="Margin/VOuter"]
-custom_minimum_size = Vector2(330, 100)
-layout_mode = 2
-
 [node name="SendHelloWorld" type="Button" parent="Margin/VOuter"]
 visible = false
 layout_mode = 2
 text = "Send debug text"
 
+[node name="StartGame" type="Button" parent="Margin/VOuter"]
+visible = false
+layout_mode = 2
+text = "Start game"
+
+[node name="LobbyBox" type="HBoxContainer" parent="Margin/VOuter"]
+layout_mode = 2
+
+[node name="Hunters" type="Label" parent="Margin/VOuter/LobbyBox"]
+custom_minimum_size = Vector2(0, 175)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 5
+
+[node name="Runaways" type="Label" parent="Margin/VOuter/LobbyBox"]
+custom_minimum_size = Vector2(0, 175)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 5
+horizontal_alignment = 2
+
+[node name="ReturnToMenu" type="Button" parent="Margin/VOuter"]
+layout_mode = 2
+text = "Go to Main Menu"
+
 [connection signal="pressed" from="Margin/VOuter/LobbyButtons/Host" to="." method="_on_host_pressed"]
 [connection signal="pressed" from="Margin/VOuter/LobbyButtons/Disconnect" to="." method="_on_disconnect_pressed"]
 [connection signal="pressed" from="Margin/VOuter/LobbyButtons/Connect" to="." method="_on_connect_pressed"]
 [connection signal="pressed" from="Margin/VOuter/SendHelloWorld" to="." method="_on_send_hello_world_pressed"]
+[connection signal="pressed" from="Margin/VOuter/StartGame" to="." method="_on_start_game_pressed"]
+[connection signal="pressed" from="Margin/VOuter/ReturnToMenu" to="." method="_on_return_to_menu_pressed"]

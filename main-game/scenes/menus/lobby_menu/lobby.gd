@@ -4,17 +4,21 @@ const STATUS_STRING := "Current status: %s"
 
 @onready var oid_edit: LineEdit = $Margin/VOuter/TextEdit
 @onready var status: Label = $Margin/VOuter/Status
+@onready var errors_label: Label = $Margin/VOuter/Errors
 @onready var host_button: Button = $Margin/VOuter/LobbyButtons/Host
 @onready var disconnect_button: Button = $Margin/VOuter/LobbyButtons/Disconnect
 @onready var connect_button: Button = $Margin/VOuter/LobbyButtons/Connect
-@onready var lobby_label: Label = $Margin/VOuter/Lobby
+@onready var runaways_lobby_label: Label = $Margin/VOuter/LobbyBox/Runaways
+@onready var hunters_lobby_label: Label = $Margin/VOuter/LobbyBox/Hunters
+@onready var start_game_button: Button = $Margin/VOuter/StartGame
 
 @onready var send_hello_world: Button = $Margin/VOuter/SendHelloWorld
 
 func _ready() -> void:
-	Nm.debug_print_text.connect(func(text: String): lobby_label.text = text)
 	Nm.player_lobby_information_recieved.connect(update_lobby_label)
 	Nm.disconnected.connect(disconnected)
+	if Nm.curr_status == Nm.NETWORKING_MODE.HOSTING:
+		setup_server(Noray.oid)
 
 func _process(_delta: float) -> void:
 	status.text = STATUS_STRING % Nm.NETWORKING_MODE.keys()[Nm.curr_status]
@@ -23,9 +27,10 @@ func setup_server(oid: String) -> void:
 	oid_edit.text = oid
 	oid_edit.editable = false
 	connect_button.disabled = true
-	send_hello_world.visible = true
 	host_button.visible = false
 	disconnect_button.visible = true
+	start_game_button.visible = true
+	update_lobby_label(Nm.peers_connected)
 
 func client_connected(_addr: String, _port: int) -> void:
 	host_button.visible = false
@@ -34,9 +39,10 @@ func client_connected(_addr: String, _port: int) -> void:
 func disconnected() -> void:
 	host_button.visible = true
 	disconnect_button.visible = false
-	send_hello_world.visible = false
 	connect_button.disabled = false
 	oid_edit.editable = true
+	oid_edit.text = ""
+	start_game_button.visible = false
 	# Signals
 	if Nm.server_started.is_connected(setup_server):
 		Nm.server_started.disconnect(setup_server)
@@ -44,9 +50,14 @@ func disconnected() -> void:
 		Nm.client_connected.disconnect(client_connected)
 
 func update_lobby_label(ids: Dictionary) -> void:
-	lobby_label.text = "Players in lobby"
+	runaways_lobby_label.text = "Runaways:"
+	hunters_lobby_label.text = "Hunters:"
 	for id in ids:
-		lobby_label.text += "\n%s - %s" % [str(id), Gm.PLAYER_TYPE.keys()[ids[id]]] 
+		var player_type = ids[id]
+		if player_type == Gm.PLAYER_TYPE.HUNTER || player_type == Gm.PLAYER_TYPE.HUNTER_LEADER:
+			hunters_lobby_label.text += "\n%s" % [str(id)]
+		elif player_type == Gm.PLAYER_TYPE.RUNAWAY || player_type == Gm.PLAYER_TYPE.RUNAWAY_LEADER:
+			runaways_lobby_label.text += "\n%s" % [str(id)]
 
 func _on_host_pressed() -> void:
 	Nm.server_started.connect(setup_server)
@@ -61,3 +72,23 @@ func _on_send_hello_world_pressed() -> void:
 
 func _on_disconnect_pressed() -> void:
 	Nm.disconnect_from_host()
+
+func _on_start_game_pressed() -> void:
+	print("Pressed start button")
+	if !Gm.debug_mode:
+		if !multiplayer.is_server():
+			var str_err = "IDK how but you are not server"
+			push_error(str_err)
+			errors_label.text = str_err
+			return
+		if !Nm.check_players_for_lobby():
+			var str_err = "One Hunter and one Runaway needed to start"
+			push_error(str_err)
+			errors_label.text = str_err
+			return
+	# Start gamingo, rad!
+	# TODO send message to peers to start game
+	Nm.start_game()
+
+func _on_return_to_menu_pressed() -> void:
+	Gm.change_scene("menu")

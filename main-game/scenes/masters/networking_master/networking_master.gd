@@ -12,21 +12,29 @@ enum NETWORKING_MODE {
 @export var noray_connection_port := 8890
 
 var lobby_oid: String
-var peers_connected: Dictionary[int, Gm.PLAYER_TYPE] = {1: Gm.PLAYER_TYPE.HUNTER_LEADER}
+var peers_connected: Dictionary[int, Gm.PLAYER_TYPE] = {1: Gm.PLAYER_TYPE.RUNAWAY_LEADER}
 var peers_connected_types: Array[int] = []
 var curr_status := NETWORKING_MODE.NOT_CONNECTED
+var used_relay := false
+
+var hunter_leader_id
+var runaway_leader_id
 
 signal server_started(String)
 signal client_connected(String, int)
 signal disconnected
 
-signal debug_print_text(String)
-signal player_lobby_information_recieved(Dictionary)
+signal debug_print_text(text: String)
+signal player_lobby_information_recieved(dict: Dictionary)
+signal network_hint_recieved(hint)
+signal network_hunter_location_recieved(vec: Vector2)
 
 func _ready() -> void:
 	Noray.on_connect_nat.connect(handle_connect)
 	Noray.on_connect_relay.connect(handle_connect)
 	server_started.connect(server_init_extra)
+	network_hint_recieved.connect(Gm.on_network_hint_recieved)
+	Gm.ended_hint.connect(func(): rpc("recieve_hint_done"))
 
 func _exit_tree() -> void:
 	disconnect_from_host()
@@ -80,19 +88,26 @@ func noray_server_init() -> Error:
 func server_init_extra(_oid: String) -> void:
 	multiplayer.peer_connected.connect(peer_connected)
 	multiplayer.peer_disconnected.connect(peer_disconnected)
-	Gm.player_type = Gm.PLAYER_TYPE.HUNTER_LEADER
-	peers_connected_types = [0, 0, 0, 1, 0]
+	Gm.player_type = Gm.PLAYER_TYPE.RUNAWAY_LEADER
+	peers_connected_types = [0, 0, 0, 0, 1]
+	DisplayServer.clipboard_set(Noray.oid)
 
 func noray_connect_to_host(oid: String) -> Error:
 	var err := OK
+	used_relay = false
 	if curr_status == NETWORKING_MODE.NOT_CONNECTED:
 		err = await noray_register_connection()
 	if err != OK:
 		return err
 	curr_status = NETWORKING_MODE.JOINING
-	err = Noray.connect_nat(oid)
+	print("Starting NAT")
+	lobby_oid = oid
+	err = Noray.connect_relay(lobby_oid)
 	if err != OK:
-		return err
+		print("Error while starting NAT: ", err)
+		err = relay_fallback()
+		if err != OK:
+			return err
 	return OK
 
 func handle_connect(address: String, port: int) -> Error:
@@ -104,7 +119,7 @@ func handle_connect(address: String, port: int) -> Error:
 func handle_host_connect(address: String, port: int) -> Error:
 	print("Client connected data: %s:%s" % [address, port])
 	var game_peer = multiplayer.multiplayer_peer
-	var err = await PacketHandshake.over_enet(game_peer.host, address, port)
+	var err = await PacketHandshake.over_enet(game_peer.host, address, port, 60.0)
 	if err != OK:
 		push_error("Handshale failed: %s" % err)
 		return err
@@ -113,14 +128,25 @@ func handle_host_connect(address: String, port: int) -> Error:
 	
 func handle_client_connect(address: String, port: int) -> Error:
 	print("Server data: %s:%s" % [address, port])
+	print("Client local port: %s" % [Noray.local_port])
 	var udp = PacketPeerUDP.new()
-	udp.bind(Noray.local_port)
-	udp.set_dest_address(address, port)
-	var err = await PacketHandshake.over_packet_peer(udp)
+	var err := udp.bind(Noray.local_port)
+	if err != OK:
+		push_error("UDP bind died: %s" % err)
+		print("UDP bind died: %s" % err)
+		return err
+	err = udp.set_dest_address(address, port)
+	if err != OK:
+		push_error("UDP address is gone...: %s" % err)
+		print("UDP address is gone...: %s" % err)
+		return err
+	err = await PacketHandshake.over_packet_peer(udp, 60.0)
 	udp.close()
 	print("UDP closed")
 	if err != OK:
 		push_error("Handshake failed: %s" % err)
+		if !used_relay:
+			return relay_fallback()
 		return err
 	var game_peer = ENetMultiplayerPeer.new()
 	err = game_peer.create_client(address, port, 0, 0, 0, Noray.local_port)
@@ -133,11 +159,23 @@ func handle_client_connect(address: String, port: int) -> Error:
 	client_connected.emit(address, port)
 	return OK
 
+func relay_fallback() -> Error:
+	if used_relay:
+		return ERR_ALREADY_IN_USE
+	used_relay = true
+	print("Starting Relay")
+	var err := Noray.connect_relay(lobby_oid)
+	if err != OK:
+		print("Error while starting Relay: ", err)
+		return err
+	return OK
+
 func peer_connected(net_id: int) -> void:
 	print("Peer ID connected: %d" % net_id)
 	var new_role = get_rarest_role()
 	peers_connected[net_id] = new_role
 	peers_connected_types[new_role] += 1
+	rpc_id(net_id, "get_player_role", new_role)
 	rpc("get_player_lobby_ids", peers_connected)
 
 func peer_disconnected(net_id: int) -> void:
@@ -163,9 +201,26 @@ func get_rarest_role() -> Gm.PLAYER_TYPE:
 	else:
 		return Gm.PLAYER_TYPE.HUNTER
 
+func check_players_for_lobby() -> bool:
+	var runaway = peers_connected_types[Gm.PLAYER_TYPE.RUNAWAY] + peers_connected_types[Gm.PLAYER_TYPE.RUNAWAY_LEADER]
+	var huntr = peers_connected_types[Gm.PLAYER_TYPE.HUNTER] + peers_connected_types[Gm.PLAYER_TYPE.HUNTER_LEADER]
+	return (huntr > 0) && (runaway > 0)
+
+func start_game():
+	rpc("started_game")
+
+func send_hint(hint: Gm.HintProperties):
+	if Gm.player_type != Gm.PLAYER_TYPE.RUNAWAY && Gm.player_type != Gm.PLAYER_TYPE.RUNAWAY_LEADER:
+		return
+	var hint_json = JSON.stringify(hint.to_dictionary())
+	rpc("recieve_hint", hint_json)
+
+func send_hunter_location(vec: Vector2) -> void:
+	rpc("recieve_hunter_location", vec)
+
 #region RPC
 
-@rpc("call_local")
+@rpc("any_peer", "call_local")
 func rpc_print_debug_text(text: String) -> void:
 	print(text)
 	debug_print_text.emit(text)
@@ -173,6 +228,10 @@ func rpc_print_debug_text(text: String) -> void:
 @rpc("call_local")
 func get_player_lobby_ids(ids: Dictionary) -> void:
 	player_lobby_information_recieved.emit(ids)
+
+@rpc()
+func get_player_role(new_role: Gm.PLAYER_TYPE) -> void:
+	Gm.player_type = new_role
 
 @rpc
 func disconnect_remote() -> void:
@@ -182,5 +241,27 @@ func disconnect_remote() -> void:
 @rpc("authority")
 func disconnect_peer(peer_id: int) -> void:
 	multiplayer.multiplayer_peer.disconnect_peer(peer_id)
+
+@rpc("authority", "call_local")
+func started_game():
+	Gm.change_scene("camera_game")
+
+@rpc("any_peer", "call_local")
+func recieve_hint(hint_json):
+	var json = JSON.new()
+	var err = json.parse(hint_json)
+	if err != OK:
+		push_error("Invalid json " + json.get_error_message() + " in " + str(json.get_error_line()))
+		return
+	var hint = json.data
+	network_hint_recieved.emit(Gm.HintProperties.from_dictionary(hint))
+
+@rpc("any_peer", "call_local")
+func recieve_hint_done():
+	print("Hunters finished hint")
+
+@rpc("any_peer", "call_local")
+func recieve_hunter_location(vec: Vector2):
+	network_hunter_location_recieved.emit(vec)
 
 #endregion

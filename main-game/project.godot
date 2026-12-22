@@ -22,6 +22,10 @@ Nm="*res://scenes/masters/networking_master/nm.tscn"
 Noray="*res://addons/netfox.noray/noray.gd"
 PacketHandshake="*res://addons/netfox.noray/packet-handshake.gd"
 
+[debug]
+
+file_logging/enable_file_logging=true
+
 [display]
 
 window/size/viewport_width=360
@@ -40,7 +44,10 @@ enabled=PackedStringArray("res://addons/NativeCameraPlugin/plugin.cfg", "res://a
 
 [input_devices]
 
+sensors/enable_accelerometer=true
+sensors/enable_gravity=true
 sensors/enable_gyroscope=true
+sensors/enable_magnetometer=true
 
 [rendering]
 
